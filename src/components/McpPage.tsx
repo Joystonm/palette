@@ -300,7 +300,13 @@ export function McpPage() {
                 <a href="/palette-protocol.md" target="_blank" rel="noopener noreferrer">
                   view the plain-text rule
                 </a>
-                .
+                . For Claude Code, the{" "}
+                <a href="/palette-guard/README.md" target="_blank" rel="noopener noreferrer">
+                  Palette Guard hook
+                </a>{" "}
+                goes further — it blocks other tools until{" "}
+                <code>palette_start</code> and <code>palette_skill</code> run, and blocks the final
+                answer until <code>palette_audit</code> passes.
               </p>
             </div>
             <div className="connect-prompt connect-protocol__card">

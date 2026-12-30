@@ -118,7 +118,14 @@ An MCP server cannot force a client to call its tools. The protocol pack adds a 
 - Claude Code hook: [`client/palette-hook.mjs`](client/palette-hook.mjs)
 - Claude Code hook settings: [`client/claude-code-settings.json`](client/claude-code-settings.json)
 
-Copy the rule into `CLAUDE.md`, `AGENTS.md`, or a Cursor rule. For Claude Code, copy `palette-hook.mjs` to `.claude/hooks/palette-hook.mjs` and merge `claude-code-settings.json` into `.claude/settings.json` to inject the rule before every prompt.
+Copy the rule into `CLAUDE.md`, `AGENTS.md`, or a Cursor rule. For Claude Code, copy `palette-hook.mjs` to `.claude/hooks/palette-hook.mjs` and merge `claude-code-settings.json` into `.claude/settings.json`. The hook is a hard gate:
+
+- `UserPromptSubmit` resets the task state and injects the protocol.
+- `PreToolUse` denies other tools until `palette_start` and `palette_skill` have run.
+- `PostToolUse` records successful `palette_start`, `palette_skill`, and passing `palette_audit` calls.
+- `Stop` blocks the final answer until `palette_audit` passes.
+
+The same install pack is served at `/palette-guard/README.md` on the site. Cursor, Codex, and other MCP clients can use the project rule but cannot be hard-gated through MCP alone.
 
 ## Funnel logging
 
