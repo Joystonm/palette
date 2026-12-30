@@ -131,6 +131,17 @@ The same install pack is served at `/palette-guard/README.md` on the site. Curso
 
 Each `palette_start`, `palette_skill`, `palette_search`, and `palette_audit` call is recorded in `public.palette_events` when the Edge Function has the service role key. The service role key remains server-side; there are no public insert policies on the table.
 
+## Security and rate limits
+
+The Supabase MCP function is now proxy-only. It requires the `PALETTE_PROXY_SECRET` header that the Cloudflare Pages proxy injects, so direct calls to the `*.supabase.co` function return `403`.
+
+- Per-IP rate limits are enforced server-side through `palette_rate_limits`. Discovery and health are limited to 30/min; `palette_start`, `palette_skill`, `palette_search`, and `palette_audit` are limited to 30–60/min depending on cost. Exceeded requests return `429` with `Retry-After`.
+- Task, slug, query, category, draft, and loaded-skill inputs are length-bounded.
+- Cloudflare Pages serves a CSP and security headers from `public/_headers`, and blocks known scraper user agents plus non-same-site requests to `/skill-bundles/` in `functions/_middleware.ts`.
+- `public/robots.txt` opts out of AI crawler access and blocks API/bundle paths.
+
+The full control review and residual risk are in [`SECURITY.md`](SECURITY.md).
+
 ## Mandatory workflow
 
 The server instructions direct an agent to:

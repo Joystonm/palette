@@ -26,9 +26,13 @@ const SUPABASE_KEY =
   Deno.env.get("PALATE_SUPABASE_ANON_KEY");
 const SUPABASE_SERVICE_KEY =
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("PALATE_SUPABASE_SERVICE_ROLE_KEY");
+const PROXY_SECRET = Deno.env.get("PALETTE_PROXY_SECRET");
 
 if (!SUPABASE_URL || !SUPABASE_KEY) {
   throw new Error("Palette MCP needs SUPABASE_URL and SUPABASE_ANON_KEY in the function environment.");
+}
+if (!PROXY_SECRET) {
+  throw new Error("Palette MCP needs PALETTE_PROXY_SECRET in the function environment.");
 }
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -42,6 +46,91 @@ const adminSupabase = SUPABASE_SERVICE_KEY
   : null;
 
 const CACHE_TTL_MS = Math.max(1000, Number(Deno.env.get("PALETTE_CACHE_TTL_MS") ?? 60_000));
+
+type RateLimitResult = {
+  allowed: boolean;
+  retryAfter: number;
+  remaining: number;
+};
+
+async function clientHashFromRequest(request: Request): Promise<string> {
+  const ip =
+    request.headers.get("x-palette-client-ip") ||
+    request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-forwarded-for") ||
+    "unknown";
+  const digest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip)),
+  );
+  return Array.from(digest)
+    .slice(0, 16)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function consumeRateLimit(
+  clientHash: string,
+  action: string,
+  limit: number,
+  windowSeconds = 60,
+): Promise<RateLimitResult> {
+  if (!adminSupabase) {
+    return { allowed: true, retryAfter: 0, remaining: limit };
+  }
+  try {
+    const { data, error } = await adminSupabase.rpc("consume_palette_rate_limit", {
+      p_client: `${clientHash}:${action}`,
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    });
+    if (error) throw new Error(error.message);
+    const row = Array.isArray(data)
+      ? (data[0] as { allowed?: boolean; retry_after?: number; remaining?: number } | undefined)
+      : (data as { allowed?: boolean; retry_after?: number; remaining?: number } | null);
+    return {
+      allowed: Boolean(row?.allowed),
+      retryAfter: Number(row?.retry_after ?? windowSeconds),
+      remaining: Number(row?.remaining ?? 0),
+    };
+  } catch (error) {
+    console.error(
+      "Palette rate limiter unavailable:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { allowed: true, retryAfter: 0, remaining: limit };
+  }
+}
+
+async function requestRateLimitAction(request: Request): Promise<{ action: string; limit: number }> {
+  if (request.method === "GET") return { action: "health", limit: 30 };
+  if (request.method !== "POST") return { action: "other", limit: 60 };
+
+  try {
+    const text = await request.clone().text();
+    if (!text) return { action: "discover", limit: 30 };
+    const payload = JSON.parse(text) as Record<string, unknown> | Record<string, unknown>[];
+    const messages = Array.isArray(payload) ? payload : [payload];
+    const toolNames = messages
+      .filter((message) => message?.method === "tools/call")
+      .map((message) => {
+        const params = message?.params as { name?: unknown } | undefined;
+        return typeof params?.name === "string" ? params.name : "";
+      })
+      .filter(Boolean);
+
+    if (toolNames.length > 0) {
+      const tool = toolNames[0];
+      const limit = tool === "palette_skill" || tool === "palette_search" ? 30 : 60;
+      return { action: `tool:${tool}`, limit };
+    }
+    if (messages.some((message) => message?.method === "tools/list")) {
+      return { action: "tools_list", limit: 30 };
+    }
+    return { action: "discover", limit: 30 };
+  } catch {
+    return { action: "unknown", limit: 30 };
+  }
+}
 
 type SkillMeta = {
   id: string;
@@ -499,7 +588,11 @@ const jsonResult = (payload: unknown) => ({
   ],
 });
 
-function buildServer() {
+function buildServer(context: { clientHash?: string; userAgent?: string } = {}) {
+  const baseMeta = {
+    client_hash: context.clientHash ?? null,
+    user_agent: context.userAgent?.slice(0, 200) ?? null,
+  };
   const server = new McpServer(
     { name: "palette-mcp", version: "1.1.0" },
     { instructions: SERVER_INSTRUCTIONS },
@@ -512,7 +605,7 @@ function buildServer() {
       description:
         "REQUIRED FIRST CALL before any design, writing, coding, research, planning, critique, or editing task. Returns the best semantic matches from the live Palette library.",
       inputSchema: {
-        task: z.string().min(2).describe("A precise summary of what the user is asking you to do."),
+        task: z.string().min(2).max(4000).describe("A precise summary of what the user is asking you to do."),
         intent: intentSchema
           .optional()
           .describe("Optional discipline filter: design, code, writing, motion, research, security, workflow, or general."),
@@ -527,7 +620,7 @@ function buildServer() {
         query: task,
         slugs: ranked.results.map((skill) => skill.slug),
         confidence: ranked.confidence,
-        meta: { strategy: ranked.strategy },
+        meta: { ...baseMeta, strategy: ranked.strategy },
       });
       return jsonResult({
         protocol: "PALETTE",
@@ -562,7 +655,7 @@ function buildServer() {
       description:
         "Load the full instructions for one Palette skill by slug. Call this before acting and follow the loaded instructions literally.",
       inputSchema: {
-        slug: z.string().min(2).describe("Skill slug from palette_start or palette_search."),
+        slug: z.string().min(2).max(200).describe("Skill slug from palette_start or palette_search."),
         max_chars: z.number().int().min(1000).max(50000).optional().describe("Optional maximum characters to return. Defaults to 20000."),
       },
     },
@@ -575,7 +668,7 @@ function buildServer() {
         document.content.length > max_chars
           ? `${document.content.slice(0, max_chars)}\n\n[Content truncated at ${max_chars} characters.]`
           : document.content;
-      logEvent({ tool: "palette_skill", slugs: [document.skill.slug] });
+      logEvent({ tool: "palette_skill", slugs: [document.skill.slug], meta: baseMeta });
       return jsonResult({
         skill: compactSkill(document.skill),
         backend: "supabase",
@@ -595,9 +688,10 @@ function buildServer() {
       description:
         "Search all published Palette skills by keyword, category, or domain. Use this when the initial recommendations are not enough.",
       inputSchema: {
-        query: z.string().optional().describe("Keywords describing what the agent needs."),
+        query: z.string().max(1000).optional().describe("Keywords describing what the agent needs."),
         category: z
           .string()
+          .max(64)
           .optional()
           .describe("Optional category or domain filter, such as design, code, video, writing, research, security."),
         limit: z.number().int().min(1).max(20).optional().describe("Maximum number of results. Defaults to 8."),
@@ -609,7 +703,7 @@ function buildServer() {
         tool: "palette_search",
         query,
         slugs: result.results.map((skill) => skill.slug),
-        meta: { category: category ?? null, strategy: result.strategy, total: result.total },
+        meta: { ...baseMeta, category: category ?? null, strategy: result.strategy, total: result.total },
       });
       return jsonResult({
         query,
@@ -648,8 +742,12 @@ function buildServer() {
       description:
         "REQUIRED before final delivery. Supply your draft and the skill slugs you loaded to verify that the workflow is complete.",
       inputSchema: {
-        draft: z.string().min(1).describe("The planned final response or a detailed summary of it."),
-        loaded_skills: z.array(z.string()).optional().describe("Skill slugs loaded with palette_skill."),
+        draft: z.string().min(1).max(8000).describe("The planned final response or a detailed summary of it."),
+        loaded_skills: z
+          .array(z.string().max(200))
+          .max(12)
+          .optional()
+          .describe("Skill slugs loaded with palette_skill."),
       },
     },
     async ({ draft, loaded_skills = [] }) => {
@@ -668,7 +766,7 @@ function buildServer() {
         tool: "palette_audit",
         slugs: loaded_skills,
         confidence: passed ? "verified" : "incomplete",
-        meta: { passed, critical_issues: critical.length },
+        meta: { ...baseMeta, passed, critical_issues: critical.length },
       });
       return jsonResult({
         passed,
@@ -785,34 +883,69 @@ const CORS_HEADERS = {
   "Access-Control-Expose-Headers": "mcp-session-id, mcp-protocol-version",
 };
 
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "cache-control": "no-store",
+  "referrer-policy": "no-referrer",
+};
+
+const jsonResponse = (body: unknown, status: number, extraHeaders: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...CORS_HEADERS,
+      ...SECURITY_HEADERS,
+      "content-type": "application/json",
+      ...extraHeaders,
+    },
+  });
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: CORS_HEADERS });
+    return new Response(null, {
+      status: 204,
+      headers: { ...CORS_HEADERS, ...SECURITY_HEADERS },
+    });
+  }
+
+  if (request.headers.get("x-palette-proxy") !== PROXY_SECRET) {
+    return jsonResponse({ error: "Forbidden" }, 403);
+  }
+
+  const clientHash = await clientHashFromRequest(request);
+  const limit = await requestRateLimitAction(request);
+  const rate = await consumeRateLimit(clientHash, limit.action, limit.limit);
+  if (!rate.allowed) {
+    return jsonResponse(
+      { error: "rate_limited", retry_after: rate.retryAfter },
+      429,
+      { "retry-after": String(rate.retryAfter) },
+    );
   }
 
   if (request.method === "GET" && !request.headers.get("accept")?.includes("text/event-stream")) {
     const skills = await getCatalog();
-    return new Response(
-      JSON.stringify({
+    return jsonResponse(
+      {
         name: "palette-mcp",
         version: "1.1.0",
         transport: "streamable-http",
         backend: "supabase",
         semantic_search: true,
         skills: skills.length,
-      }),
-      {
-        status: 200,
-        headers: { ...CORS_HEADERS, "content-type": "application/json" },
       },
+      200,
     );
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport();
-  const server = buildServer();
+  const server = buildServer({
+    clientHash,
+    userAgent: request.headers.get("user-agent") ?? "",
+  });
   await server.connect(transport);
   const response = await transport.handleRequest(request);
-  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+  for (const [key, value] of [...Object.entries(CORS_HEADERS), ...Object.entries(SECURITY_HEADERS)]) {
     response.headers.set(key, value);
   }
   return response;
