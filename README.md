@@ -1,11 +1,13 @@
 # Palette
 
-**A skill library and hosted MCP server that gives AI agents taste, judgment, and practical workflow.**
+**A skill library and hosted MCP server that gives AI agents the taste and judgment a better model alone cannot provide.**
 
 [![Live site](https://img.shields.io/badge/live-palette--skills.pages.dev-e24a2a?style=for-the-badge)](https://palette-skills.pages.dev)
 [![MCP endpoint](https://img.shields.io/badge/MCP-palette--skills.pages.dev%2Fapi%2Fmcp-24231f?style=for-the-badge)](https://palette-skills.pages.dev/api/mcp)
 
-Palette is a public skill catalog for AI agents. It combines an editorial web experience, a searchable library of 4,929 skills, a hosted remote MCP server, an SDK for preloading skills into model calls, and a Claude Code guard that makes Palette mandatory.
+Palette exists because stronger models still produce the same generic, static AI-style UI. Put a top-tier model on a design task without the right skill and it reaches for the default patterns: safe gradients, obvious cards, no point of view. The missing ingredient is not more model capacity — it is skill.
+
+Palette is that skill layer for agents. It packages 4,929 practical skills across design, code, writing, motion, research, security, and workflow, then makes them available through a hosted remote MCP server, an SDK that preloads skills before a model call, and a Claude Code guard that enforces the workflow. The principle is the same for people and agents: judgment comes from repeated practice, and an agent can only produce work beyond the default when it is given the right skill before it starts.
 
 ## Live services
 
