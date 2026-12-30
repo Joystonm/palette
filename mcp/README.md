@@ -88,8 +88,41 @@ The sync script reads `PALETTE_SUPABASE_URL` and `PALETTE_SUPABASE_SERVICE_ROLE_
 To redeploy the hosted function:
 
 ```bash
-npx supabase functions deploy mcp --project-ref oyoxonpupwdugnuxytyl --no-verify-jwt
+npx supabase functions deploy mcp --remote=oyoxonpupwdugnuxytyl --no-verify-jwt --yes
 ```
+
+## Semantic routing
+
+`palette_start` now embeds the task with `gte-small` and queries the `match_palette_skills` RPC for semantic candidates. Keyword scoring is kept as a smaller re-ranking signal and as a fallback if the embedding service is unavailable. Results are deduplicated by skill name so duplicate imports do not fill the top three.
+
+- Embeddings are stored in `palette_skills.embedding vector(384)`.
+- The migration is [`supabase/migrations/20261230120000_palette_semantic_search.sql`](supabase/migrations/20261230120000_palette_semantic_search.sql).
+- The backfill function is `supabase/functions/embed-skills`.
+- `embed-skills` requires the `PALETTE_ADMIN_TOKEN` secret in the function environment.
+
+For a few new rows, call the backfill function:
+
+```bash
+curl -X POST \
+  "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/embed-skills" \
+  -H "content-type: application/json" \
+  -H "x-palette-admin: $PALETTE_ADMIN_TOKEN" \
+  -d '{"limit":2}'
+```
+
+## Always-on protocol
+
+An MCP server cannot force a client to call its tools. The protocol pack adds a project rule so compatible agents call Palette before answering.
+
+- Plain-text rule: [`public/palette-protocol.md`](../public/palette-protocol.md)
+- Claude Code hook: [`client/palette-hook.mjs`](client/palette-hook.mjs)
+- Claude Code hook settings: [`client/claude-code-settings.json`](client/claude-code-settings.json)
+
+Copy the rule into `CLAUDE.md`, `AGENTS.md`, or a Cursor rule. For Claude Code, copy `palette-hook.mjs` to `.claude/hooks/palette-hook.mjs` and merge `claude-code-settings.json` into `.claude/settings.json` to inject the rule before every prompt.
+
+## Funnel logging
+
+Each `palette_start`, `palette_skill`, `palette_search`, and `palette_audit` call is recorded in `public.palette_events` when the Edge Function has the service role key. The service role key remains server-side; there are no public insert policies on the table.
 
 ## Mandatory workflow
 

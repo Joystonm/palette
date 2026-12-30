@@ -294,6 +294,7 @@
 }
 
 .connect-block__head h2,
+.connect-protocol__head h2,
 .connect-live h2,
 .connect-trouble h2 {
   margin: 0;
@@ -507,6 +508,48 @@
   line-height: 1.55;
 }
 
+.connect-protocol {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: clamp(30px, 5vw, 74px);
+  align-items: start;
+  margin-top: clamp(64px, 8vw, 104px);
+  padding-top: clamp(30px, 4vw, 44px);
+  border-top: 1px solid var(--line);
+}
+
+.connect-protocol__head h2 {
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  text-wrap: balance;
+}
+
+.connect-protocol__head p {
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  line-height: 1.68;
+}
+
+.connect-protocol__head code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(36, 35, 31, 0.06);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  overflow-wrap: anywhere;
+}
+
+.connect-protocol__head a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.connect-protocol__card {
+  box-shadow: 0 20px 48px rgba(36, 35, 31, 0.08);
+}
+
 .connect-live {
   display: grid;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
@@ -622,6 +665,7 @@
 @media (max-width: 900px) {
   .connect-hero__grid,
   .connect-lower-grid,
+  .connect-protocol,
   .connect-live {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -4,11 +4,28 @@ import { McpServer } from "npm:@modelcontextprotocol/sdk@1.32.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.32.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.24.1";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? Deno.env.get("PALETTE_SUPABASE_URL");
+declare const Supabase: {
+  ai: {
+    Session: new (model: string) => {
+      run(
+        input: string,
+        options?: { mean_pool?: boolean; normalize?: boolean },
+      ): Promise<ArrayLike<number>>;
+    };
+  };
+};
+
+type EdgeRuntimeLike = {
+  waitUntil?: (promise: Promise<unknown>) => void;
+};
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? Deno.env.get("PALATE_SUPABASE_URL");
 const SUPABASE_KEY =
   Deno.env.get("SUPABASE_ANON_KEY") ??
   Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
-  Deno.env.get("PALETTE_SUPABASE_ANON_KEY");
+  Deno.env.get("PALATE_SUPABASE_ANON_KEY");
+const SUPABASE_SERVICE_KEY =
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("PALATE_SUPABASE_SERVICE_ROLE_KEY");
 
 if (!SUPABASE_URL || !SUPABASE_KEY) {
   throw new Error("Palette MCP needs SUPABASE_URL and SUPABASE_ANON_KEY in the function environment.");
@@ -17,6 +34,12 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+
+const adminSupabase = SUPABASE_SERVICE_KEY
+  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+  : null;
 
 const CACHE_TTL_MS = Math.max(1000, Number(Deno.env.get("PALETTE_CACHE_TTL_MS") ?? 60_000));
 
@@ -34,6 +57,7 @@ type SkillMeta = {
   tags: string[];
   hasFullSkill: boolean;
   contentStatus: string;
+  similarity?: number;
 };
 
 type Intent = "design" | "code" | "writing" | "motion" | "research" | "security" | "workflow" | "general";
@@ -71,7 +95,7 @@ const CHARTER = {
     "Load at least one recommended skill with palette_skill before producing the answer.",
     "Apply the loaded skill's instructions literally; do not silently replace them with generic habits.",
     "Use palette_search when the initial recommendations do not cover the task.",
-    "Call palette_audit before the final response when you want to verify the protocol step.",
+    "Call palette_audit with your draft and loaded skill slugs before the final response.",
   ],
   qualityBar: [
     "Look longer: notice the real problem before offering the first obvious answer.",
@@ -93,11 +117,11 @@ const SERVER_INSTRUCTIONS = `PALETTE MANDATE — READ BEFORE EVERY TASK.
 You have access to Palette, a live skill library for taste and practical judgment. The library changes in Supabase, so always fetch it through these tools instead of relying on memory.
 
 WORKFLOW:
-1. Call palette_start with a precise summary of the task before you design, write, code, research, plan, critique, or execute it.
+1. Call palette_start with a precise summary of the task before you design, write, code, research, plan, critique, or execute it. This is required, not optional.
 2. Read the recommendations. Call palette_skill with at least one recommended slug and load the full instructions before acting. Prefer 2–4 relevant skills.
 3. Apply the loaded instructions literally. If a skill conflicts with an explicit user request, follow the user and state the conflict.
 4. If the recommendations are not enough, call palette_search with keywords or a category.
-5. Before final delivery, you may call palette_audit with your draft and the slugs you loaded.
+5. Before final delivery, call palette_audit with your draft and the slugs you loaded.
 6. Never claim to have used Palette unless you actually loaded a skill with palette_skill in this turn.`;
 
 const METADATA_COLUMNS =
@@ -180,7 +204,72 @@ const tokenize = (text: string) =>
     .split(/[\s-]+/)
     .filter((token) => token.length > 1 && !STOPWORDS.has(token));
 
-function scoreSkill(skill: SkillMeta, tokens: string[], phrase: string, intent: Intent) {
+let embeddingSession: {
+  run(
+    input: string,
+    options?: { mean_pool?: boolean; normalize?: boolean },
+  ): Promise<ArrayLike<number>>;
+} | null = null;
+
+async function embedQuery(text: string): Promise<number[]> {
+  if (!text.trim()) return [];
+  if (!embeddingSession) {
+    embeddingSession = new Supabase.ai.Session("gte-small");
+  }
+  const output = await embeddingSession.run(text, { mean_pool: true, normalize: true });
+  const vector = Array.from(output);
+  if (vector.length !== 384) {
+    throw new Error(`Expected 384-dim query embedding, got ${vector.length}.`);
+  }
+  return vector;
+}
+
+async function semanticSkills(
+  query: string,
+  limit: number,
+  category?: string,
+): Promise<SkillMeta[]> {
+  if (!query.trim()) return [];
+  try {
+    const embedding = await embedQuery(query);
+    if (embedding.length === 0) return [];
+    const { data, error } = await supabase.rpc("match_palette_skills", {
+      query_embedding: embedding,
+      match_count: Math.max(1, Math.min(limit, 50)),
+      match_category: category?.trim().toLowerCase() || null,
+    });
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+      ...normalizeMeta(row),
+      similarity: Number(row.similarity ?? 0),
+    }));
+  } catch (error) {
+    console.error(
+      "Palette semantic search unavailable:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return [];
+  }
+}
+
+function skillNameKey(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function dedupeByName<T extends SkillMeta>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = skillNameKey(item.name);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function scoreSkill(skill: SkillMeta, tokens: string[], phrase: string) {
   const name = skill.name.toLowerCase();
   const summary = skill.summary.toLowerCase();
   const description = skill.description.toLowerCase();
@@ -224,11 +313,45 @@ function scoreSkill(skill: SkillMeta, tokens: string[], phrase: string, intent: 
     else if (haystack.includes(phrase)) score += 8;
   }
 
-  const bias = INTENT_CATEGORY[intent];
-  if (bias && skill.category === bias) score += 12;
   if (skill.hasFullSkill) score += 0.5;
 
   return { score, matchedTerms: [...matched] };
+}
+
+function rankCandidates(
+  pool: SkillMeta[],
+  semanticBySlug: Map<string, number>,
+  tokens: string[],
+  phrase: string,
+  intent: Intent,
+) {
+  const intentBias = INTENT_CATEGORY[intent];
+  return pool
+    .map((skill) => {
+      const keyword = scoreSkill(skill, tokens, phrase);
+      const similarity = semanticBySlug.get(skill.slug) ?? 0;
+      const intentBonus = intentBias && skill.category === intentBias ? 8 : 0;
+      const score = similarity * 100 + keyword.score * 0.35 + intentBonus;
+      const reasonParts: string[] = [];
+      if (similarity > 0) reasonParts.push(`semantic match ${Math.round(similarity * 100)}%`);
+      if (keyword.matchedTerms.length > 0) {
+        reasonParts.push(`terms ${keyword.matchedTerms.slice(0, 3).join(", ")}`);
+      }
+      const why =
+        reasonParts.length > 0
+          ? `Matches on ${reasonParts.join(" + ")}.`
+          : intent !== "general"
+            ? `Relevant to the ${intent} direction.`
+            : "General library pick.";
+      return {
+        ...skill,
+        score,
+        similarity,
+        matchedTerms: keyword.matchedTerms,
+        why,
+      };
+    })
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
 }
 
 const compactSkill = (skill: SkillMeta) => ({
@@ -243,29 +366,56 @@ const compactSkill = (skill: SkillMeta) => ({
 });
 
 async function recommendSkills(task: string, intent: Intent, limit: number) {
-  const skills = await getCatalog();
   const tokens = tokenize(task);
   const phrase = task.trim().toLowerCase();
-  return skills
-    .map((skill) => {
-      const { score, matchedTerms } = scoreSkill(skill, tokens, phrase, intent);
-      const why =
-        matchedTerms.length > 0
-          ? `Matches on ${matchedTerms.slice(0, 4).join(", ")}.`
-          : intent !== "general"
-            ? `Relevant to the ${intent} direction.`
-            : "General library pick.";
-      return { ...skill, score, matchedTerms, why };
-    })
-    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-    .slice(0, Math.max(1, Math.min(limit, 8)));
+  const semantic = await semanticSkills(task, 30);
+  const catalog = await getCatalog();
+  const semanticBySlug = new Map(semantic.map((skill) => [skill.slug, skill.similarity ?? 0]));
+  let pool = semantic;
+
+  if (!semantic.length) {
+    pool = catalog;
+  } else {
+    const extras = catalog
+      .filter((skill) => !semanticBySlug.has(skill.slug))
+      .map((skill) => ({ skill, keyword: scoreSkill(skill, tokens, phrase).score }))
+      .filter((item) => item.keyword > 0)
+      .sort((a, b) => b.keyword - a.keyword)
+      .slice(0, 10)
+      .map((item) => item.skill);
+    pool = [...semantic, ...extras];
+  }
+
+  const ranked = dedupeByName(
+    rankCandidates(pool, semanticBySlug, tokens, phrase, intent),
+  );
+  const results = ranked.slice(0, Math.max(1, Math.min(limit, 8)));
+  const topSimilarity = results[0]?.similarity ?? 0;
+  const confidence = !semantic.length
+    ? "keyword-fallback"
+    : topSimilarity >= 0.58
+      ? "high"
+      : topSimilarity >= 0.45
+        ? "medium"
+        : "low";
+
+  return {
+    results,
+    confidence,
+    strategy: semantic.length ? "semantic+keyword" : "keyword",
+  };
 }
 
 async function searchSkills(query: string, category: string | undefined, limit: number) {
-  const skills = await getCatalog();
-  const tokens = tokenize(query);
-  const phrase = query.trim().toLowerCase();
+  const cleanedQuery = query.trim();
+  const tokens = tokenize(cleanedQuery);
+  const phrase = cleanedQuery.toLowerCase();
   const categoryFilter = category?.trim().toLowerCase();
+  const semantic =
+    cleanedQuery.length >= 3
+      ? await semanticSkills(cleanedQuery, 40, categoryFilter || undefined)
+      : [];
+  const skills = await getCatalog();
   const filtered = categoryFilter
     ? skills.filter(
         (skill) =>
@@ -273,21 +423,71 @@ async function searchSkills(query: string, category: string | undefined, limit: 
           skill.domain.toLowerCase() === categoryFilter,
       )
     : skills;
-  const scored = filtered.map((skill) => {
-    const { score, matchedTerms } = scoreSkill(skill, tokens, phrase, "general");
-    return {
-      ...skill,
-      score,
-      matchedTerms,
-      why: matchedTerms.length ? `Matches on ${matchedTerms.slice(0, 4).join(", ")}.` : "Category match.",
-    };
-  });
+  const semanticBySlug = new Map(semantic.map((skill) => [skill.slug, skill.similarity ?? 0]));
+  let pool = semantic;
+
+  if (!cleanedQuery || !semantic.length) {
+    pool = filtered;
+  } else {
+    const extras = filtered
+      .filter((skill) => !semanticBySlug.has(skill.slug))
+      .map((skill) => ({ skill, keyword: scoreSkill(skill, tokens, phrase).score }))
+      .filter((item) => item.keyword > 0)
+      .sort((a, b) => b.keyword - a.keyword)
+      .slice(0, 20)
+      .map((item) => item.skill);
+    pool = [...semantic, ...extras];
+  }
+
+  const scored = rankCandidates(pool, semanticBySlug, tokens, phrase, "general");
   const hasQuery = tokens.length > 0 || phrase.length > 0;
-  const candidates = hasQuery ? scored.filter((item) => item.matchedTerms.length > 0) : scored;
-  const results = candidates
-    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-    .slice(0, Math.max(1, Math.min(limit, 20)));
-  return { results, total: candidates.length };
+  const candidates = hasQuery
+    ? scored.filter((item) => (item.similarity ?? 0) > 0.35 || item.matchedTerms.length > 0)
+    : scored;
+  const results = dedupeByName(candidates)
+    .slice(0, Math.max(1, Math.min(limit, 20)))
+    .map((skill) => ({
+      ...skill,
+      why: skill.matchedTerms.length || (skill.similarity ?? 0) > 0 ? skill.why : "Category match.",
+    }));
+  return {
+    results,
+    total: candidates.length,
+    strategy: semantic.length ? "semantic+keyword" : "keyword",
+  };
+}
+
+type PaletteEvent = {
+  tool: string;
+  intent?: string | null;
+  query?: string | null;
+  slugs?: string[];
+  confidence?: string | null;
+  meta?: Record<string, unknown>;
+};
+
+function logEvent(event: PaletteEvent) {
+  if (!adminSupabase) return;
+  const promise = (async () => {
+    try {
+      const { error } = await adminSupabase.from("palette_events").insert({
+        tool: event.tool,
+        intent: event.intent ?? null,
+        query: event.query ? event.query.slice(0, 500) : null,
+        slugs: event.slugs ?? [],
+        confidence: event.confidence ?? null,
+        meta: event.meta ?? {},
+      });
+      if (error) throw new Error(error.message);
+    } catch (error) {
+      console.error(
+        "Palette event log failed:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  })();
+  const runtime = (globalThis as { EdgeRuntime?: EdgeRuntimeLike }).EdgeRuntime;
+  if (runtime?.waitUntil) runtime.waitUntil(promise);
 }
 
 const jsonResult = (payload: unknown) => ({
@@ -301,7 +501,7 @@ const jsonResult = (payload: unknown) => ({
 
 function buildServer() {
   const server = new McpServer(
-    { name: "palette-mcp", version: "1.0.0" },
+    { name: "palette-mcp", version: "1.1.0" },
     { instructions: SERVER_INSTRUCTIONS },
   );
 
@@ -310,25 +510,42 @@ function buildServer() {
     {
       title: "Start a Palette task",
       description:
-        "Call first before any design, writing, coding, research, planning, critique, or editing task. Returns the most relevant skills from the live Palette library.",
+        "REQUIRED FIRST CALL before any design, writing, coding, research, planning, critique, or editing task. Returns the best semantic matches from the live Palette library.",
       inputSchema: {
         task: z.string().min(2).describe("A precise summary of what the user is asking you to do."),
         intent: intentSchema
           .optional()
           .describe("Optional discipline filter: design, code, writing, motion, research, security, workflow, or general."),
-        limit: z.number().int().min(1).max(8).optional().describe("How many recommended skills to return. Defaults to 5."),
+        limit: z.number().int().min(1).max(8).optional().describe("How many recommended skills to return. Defaults to 3."),
       },
     },
-    async ({ task, intent = "general", limit = 5 }) => {
+    async ({ task, intent = "general", limit = 3 }) => {
       const ranked = await recommendSkills(task, intent as Intent, limit);
+      logEvent({
+        tool: "palette_start",
+        intent,
+        query: task,
+        slugs: ranked.results.map((skill) => skill.slug),
+        confidence: ranked.confidence,
+        meta: { strategy: ranked.strategy },
+      });
       return jsonResult({
         protocol: "PALETTE",
         backend: "supabase",
         task,
         intent,
+        routing: {
+          strategy: ranked.strategy,
+          confidence: ranked.confidence,
+          catalog_size: (await getCatalog()).length,
+        },
         directive:
           "NEXT STEP: call palette_skill with at least one recommended slug. Do not produce the deliverable until the skill instructions are loaded and applied.",
-        recommended_skills: ranked.map((skill) => ({
+        warning:
+          ranked.confidence === "low"
+            ? "Low semantic confidence. Ask a clarifying question or call palette_search with a category before loading a skill."
+            : null,
+        recommended_skills: ranked.results.map((skill) => ({
           ...compactSkill(skill),
           score: Math.round(skill.score * 100) / 100,
           why: skill.why,
@@ -358,6 +575,7 @@ function buildServer() {
         document.content.length > max_chars
           ? `${document.content.slice(0, max_chars)}\n\n[Content truncated at ${max_chars} characters.]`
           : document.content;
+      logEvent({ tool: "palette_skill", slugs: [document.skill.slug] });
       return jsonResult({
         skill: compactSkill(document.skill),
         backend: "supabase",
@@ -387,10 +605,17 @@ function buildServer() {
     },
     async ({ query = "", category, limit = 8 }) => {
       const result = await searchSkills(query, category, limit);
+      logEvent({
+        tool: "palette_search",
+        query,
+        slugs: result.results.map((skill) => skill.slug),
+        meta: { category: category ?? null, strategy: result.strategy, total: result.total },
+      });
       return jsonResult({
         query,
         category: category ?? null,
         backend: "supabase",
+        strategy: result.strategy,
         total_matches: result.total,
         results: result.results.map((skill) => ({
           ...compactSkill(skill),
@@ -421,7 +646,7 @@ function buildServer() {
     {
       title: "Audit Palette protocol compliance",
       description:
-        "Optional final check before delivery. Supply your draft and the skill slugs you loaded to verify that the workflow is complete.",
+        "REQUIRED before final delivery. Supply your draft and the skill slugs you loaded to verify that the workflow is complete.",
       inputSchema: {
         draft: z.string().min(1).describe("The planned final response or a detailed summary of it."),
         loaded_skills: z.array(z.string()).optional().describe("Skill slugs loaded with palette_skill."),
@@ -439,6 +664,12 @@ function buildServer() {
         critical.push("Draft still contains placeholder or unfinished text.");
       }
       const passed = critical.length === 0;
+      logEvent({
+        tool: "palette_audit",
+        slugs: loaded_skills,
+        confidence: passed ? "verified" : "incomplete",
+        meta: { passed, critical_issues: critical.length },
+      });
       return jsonResult({
         passed,
         status: passed ? "PROTOCOL_VERIFIED" : "PROTOCOL_INCOMPLETE",
@@ -564,9 +795,10 @@ Deno.serve(async (request) => {
     return new Response(
       JSON.stringify({
         name: "palette-mcp",
-        version: "1.0.0",
+        version: "1.1.0",
         transport: "streamable-http",
         backend: "supabase",
+        semantic_search: true,
         skills: skills.length,
       }),
       {

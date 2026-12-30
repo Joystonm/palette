@@ -11,6 +11,17 @@ Name: palette
 
 Do not install a local server, use npx, or create a new server. Add this URL to the MCP client you are running in, restart if needed, then list the tools and call palette_start with a short summary of this task to confirm the live catalog is working.`;
 
+const ALWAYS_ON_RULE = `PALETTE PROTOCOL — ALWAYS ACTIVE
+
+Before producing any design, code, writing, research, planning, critique, or editing response:
+
+1. Call palette_start with a precise summary of the user's task.
+2. Read the recommended skills and call palette_skill for at least one relevant slug.
+3. Apply the loaded instructions literally. If the user's request conflicts, follow the user and state the conflict.
+4. Call palette_audit with your draft and the loaded slugs before the final answer.
+
+Never skip this workflow. Never claim to have used Palette unless you loaded a skill with palette_skill in this turn.`;
+
 const CLIENTS = [
   {
     id: "claude-code",
@@ -52,9 +63,9 @@ url = "${MCP_URL}"`,
 ];
 
 const TOOLS = [
-  { name: "palette_start", copy: "Find the right skills for a task." },
+  { name: "palette_start", copy: "Semantically route a task to the best skills." },
   { name: "palette_skill", copy: "Load the full instructions for a skill." },
-  { name: "palette_search", copy: "Search the full library by keyword or category." },
+  { name: "palette_search", copy: "Search the library by meaning, keyword, or category." },
   { name: "palette_rules", copy: "Read the Palette quality charter." },
   { name: "palette_audit", copy: "Check a draft against the protocol." },
 ];
@@ -277,6 +288,37 @@ export function McpPage() {
               </ul>
             </section>
           </div>
+
+          <section className="connect-protocol" aria-labelledby="protocol-title">
+            <div className="connect-protocol__head">
+              <span className="connect-kicker">04 / Always on</span>
+              <h2 id="protocol-title">Make Palette the first move.</h2>
+              <p>
+                MCP only runs when your agent chooses to call it. Add this rule to your project
+                once and every task starts with Palette. Paste it into <code>CLAUDE.md</code>,{" "}
+                <code>AGENTS.md</code>, or a Cursor rule. You can also{" "}
+                <a href="/palette-protocol.md" target="_blank" rel="noopener noreferrer">
+                  view the plain-text rule
+                </a>
+                .
+              </p>
+            </div>
+            <div className="connect-prompt connect-protocol__card">
+              <div className="connect-code__head">
+                <span>project rule</span>
+                <button
+                  type="button"
+                  data-cursor="Copy"
+                  onClick={() => copyText("rule", ALWAYS_ON_RULE)}
+                >
+                  {copyLabel("rule", "copy")}
+                </button>
+              </div>
+              <pre>
+                <code>{ALWAYS_ON_RULE}</code>
+              </pre>
+            </div>
+          </section>
 
           <section className="connect-live" aria-labelledby="live-title">
             <div>

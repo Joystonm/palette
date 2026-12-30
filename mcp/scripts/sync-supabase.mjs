@@ -60,6 +60,71 @@ function cleanText(value) {
   return value;
 }
 
+const NOISE_TAGS = new Set([
+  "affaan",
+  "ecc",
+  "davila7",
+  "alirezarezvani",
+  "koolamusic",
+  "claudefiles",
+  "poteto",
+  "noodle",
+  "baoyu",
+  "hunt",
+  "boraoztunc",
+  "backnotprop",
+  "cafe3310",
+  "cc10x",
+  "gstack",
+  "pstack",
+  "hyperframes",
+  "skills",
+  "skill",
+]);
+
+const TAG_STOPWORDS = new Set([
+  "to",
+  "and",
+  "it",
+  "on",
+  "with",
+  "from",
+  "for",
+  "the",
+  "a",
+  "an",
+  "of",
+  "in",
+  "at",
+  "by",
+  "or",
+  "if",
+  "is",
+  "as",
+  "be",
+  "add",
+  "new",
+  "first",
+  "better",
+  "short",
+  "run",
+  "use",
+]);
+
+function cleanTags(tags) {
+  if (!Array.isArray(tags)) return [];
+  const seen = new Set();
+  return tags
+    .map((tag) => String(tag).trim().toLowerCase())
+    .filter((tag) => tag.length > 0 && !NOISE_TAGS.has(tag) && !TAG_STOPWORDS.has(tag))
+    .filter((tag) => {
+      if (seen.has(tag)) return false;
+      seen.add(tag);
+      return true;
+    })
+    .slice(0, 8);
+}
+
 const rows = skills.map((skill) => {
   const slug = String(skill.slug);
   const contentPath = path.join(downloadsPath, `${slug}.md`);
@@ -73,7 +138,7 @@ const rows = skills.map((skill) => {
     category: String(skill.category ?? "other"),
     domain: String(skill.domain ?? "Other"),
     niche: skill.niche ? String(skill.niche) : null,
-    tags: Array.isArray(skill.tags) ? skill.tags.map(String) : [],
+    tags: cleanTags(skill.tags),
     link: skill.link ? String(skill.link) : null,
     install_command: skill.installCommand ? String(skill.installCommand) : null,
     has_full_skill: Boolean(skill.hasFullSkill),
