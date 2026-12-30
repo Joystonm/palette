@@ -1,105 +1,121 @@
 # Palette MCP
 
-The Palette skill library as a single MCP server, plus a mandatory skill-first workflow for agents.
+The Palette skill library as one hosted MCP server. No local install, no local paths, no API keys in client config.
 
-## What it does
+## Connect
 
-- Serves the entire Palette skill catalog through one MCP server.
-- Reads the live catalog from Supabase, with a bundled local snapshot as fallback.
-- New published rows in Supabase appear automatically after the cache TTL (default 60s). No MCP re-install or redeploy is needed.
-- Enforces an internal protocol gate: every skill/search/audit tool requires a ticket from `palate_start`.
+- **Server URL:** `https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp`
+- **Transport:** Streamable HTTP
+- **Name:** `palette`
+
+The endpoint is stateless. Any MCP client that supports remote Streamable HTTP can connect.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http palette https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp
+```
+
+### Cursor
+
+Add this to `~/.cursor/mcp.json`, then reload Cursor.
+
+```json
+{
+  "mcpServers": {
+    "palette": {
+      "url": "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp"
+    }
+  }
+}
+```
+
+### Codex
+
+Add this to `~/.codex/config.toml`, then start a new session.
+
+```toml
+[mcp_servers.palette]
+url = "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp"
+```
+
+### Generic
+
+```json
+{
+  "mcpServers": {
+    "palette": {
+      "url": "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp"
+    }
+  }
+}
+```
+
+A `GET` to the server URL returns the live health payload, including the current skill count.
 
 ## Tools
 
 | Tool | Purpose |
 | --- | --- |
-| `palate_start` | **Mandatory first call.** Accepts a task and returns a ticket, charter, and ranked skill recommendations. |
-| `palate_skill` | Loads the full instructions for a skill. Requires a ticket from `palate_start`. |
-| `palate_search` | Searches the expanded skill library. Requires a ticket. |
-| `palate_rules` | Returns the Palette charter and quality bar. |
-| `palate_audit` | **Mandatory pre-delivery check.** Confirms a skill was loaded and checks for outline failures. |
+| `palette_start` | Call first for a task. Returns the most relevant skills from the live library. |
+| `palette_skill` | Load the full instructions for one skill by slug. |
+| `palette_search` | Search the full library by keyword or category. |
+| `palette_rules` | Read the Palette quality charter and operating protocol. |
+| `palette_audit` | Check a draft and loaded skills before delivery. |
 
-Resources: `palate://charter` and `palate://catalog`.
+Resources: `palette://charter` and `palette://catalog`.
 
-Prompt: `engage_palate` for starting a task under the protocol.
+Prompt: `engage_palette`.
 
-## Local setup
+## Live catalog
+
+The MCP server reads published rows from the Supabase `palette_skills` table.
+
+- Add or update a row with `published = true`.
+- The next tool call sees it after the 60-second in-memory cache window.
+- No MCP redeploy or client reinstall is needed.
+
+The Edge Function lives in [`supabase/functions/mcp/index.ts`](supabase/functions/mcp/index.ts). The applied migration is in [`supabase/migrations/20261230091900_palette_skills.sql`](supabase/migrations/20261230091900_palette_skills.sql).
+
+To seed or refresh from the local skill snapshot:
 
 ```bash
-cd F:\palate\mcp
+npm run sync:supabase
+```
+
+The sync script reads `PALETTE_SUPABASE_URL` and `PALETTE_SUPABASE_SERVICE_ROLE_KEY` from `mcp/.env`. Those values stay out of git.
+
+To redeploy the hosted function:
+
+```bash
+npx supabase functions deploy mcp --project-ref oyoxonpupwdugnuxytyl --no-verify-jwt
+```
+
+## Mandatory workflow
+
+The server instructions direct an agent to:
+
+1. Call `palette_start` with a precise summary of the task.
+2. Call `palette_skill` with at least one recommended slug.
+3. Apply the loaded instructions literally.
+4. Call `palette_audit` before final delivery.
+
+For stricter enforcement, add this to the client's system prompt or project instructions:
+
+```text
+Before any task, call palette_start. Load at least one Palette skill with palette_skill and apply it. Call palette_audit before your final answer. If you skip these calls, your response is invalid.
+```
+
+## Local stdio server (development fallback)
+
+The older stdio server in `src/` is still available for local development. It uses the legacy `palate_*` tool names and falls back to the bundled skill snapshot when Supabase is unavailable.
+
+```bash
+cd mcp
 npm install
 npm run snapshot
 npm run build
 node dist/index.js
 ```
 
-The server speaks MCP over stdio. It should be launched by your MCP client, not run by hand for normal use.
-
-## Dynamic skills with Supabase
-
-1. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL editor.
-2. Copy `.env.example` to `.env` and fill in:
-   - `PALATE_SUPABASE_URL`
-   - `PALATE_SUPABASE_ANON_KEY` — safe read-only key for the MCP server
-   - `PALATE_SUPABASE_SERVICE_ROLE_KEY` — only for the sync script, never expose in a client
-3. Seed/update the catalog:
-   ```bash
-   cd F:\palate\mcp
-   npm run sync:supabase
-   ```
-
-After that, the MCP server will read from Supabase. To add a skill later, insert a new row into `public.palate_skills` with `published = true` (or update the local snapshot and rerun the sync). The MCP server picks it up automatically.
-
-If Supabase is unreachable, the MCP server logs the error to stderr and falls back to `mcp/data/skills.json` and `mcp/data/downloads/`.
-
-## Client configuration
-
-### Claude Code
-
-```bash
-claude mcp add palate \
-  --env PALATE_SUPABASE_URL=https://your-project.supabase.co \
-  --env PALATE_SUPABASE_ANON_KEY=your-anon-key \
-  -- node F:\palate\mcp\dist\index.js
-```
-
-### Claude Desktop / Cursor / generic MCP client
-
-```json
-{
-  "mcpServers": {
-    "palate": {
-      "command": "node",
-      "args": ["F:\\palate\\mcp\\dist\\index.js"],
-      "env": {
-        "PALATE_SUPABASE_URL": "https://your-project.supabase.co",
-        "PALATE_SUPABASE_ANON_KEY": "your-anon-key"
-      }
-    }
-  }
-}
-```
-
-Keep the service role key out of client configs. The MCP server only needs the anon key for reads.
-
-## Mandatory protocol
-
-The server exposes strict `instructions` that direct the agent to:
-
-1. Call `palate_start` before any task.
-2. Call `palate_skill` with the returned ticket and at least one recommended slug.
-3. Apply the loaded instructions.
-4. Call `palate_audit` with the ticket and a draft before final delivery.
-
-The ticket gate makes the workflow non-optional **inside the MCP server**: calling `palate_skill`, `palate_search`, or `palate_audit` without a valid ticket returns a protocol error. If an agent ignores the server completely, an MCP server cannot intercept or prevent that on its own. For absolute enforcement across a client, pair the MCP with a system-prompt or client hook that requires `palate_start` and `palate_audit` on every task:
-
-```text
-Before any task, call palate_start. Load at least one Palette skill with palate_skill and apply it. Call palate_audit before your final answer. If you skip these calls, your response is invalid.
-```
-
-## Smoke test
-
-```bash
-npm run build
-node scripts/smoke-test.mjs
-```
+Normal users should use the hosted URL above instead of a local server.

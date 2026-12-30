@@ -51,11 +51,20 @@ const supabase = createClient(url, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
+function cleanText(value) {
+  if (typeof value === "string") return value.toWellFormed().replace(/\u0000/g, "");
+  if (Array.isArray(value)) return value.map(cleanText);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cleanText(item)]));
+  }
+  return value;
+}
+
 const rows = skills.map((skill) => {
   const slug = String(skill.slug);
   const contentPath = path.join(downloadsPath, `${slug}.md`);
   const content = existsSync(contentPath) ? readFileSync(contentPath, "utf8") : "";
-  return {
+  return cleanText({
     id: String(skill.id ?? slug),
     slug,
     name: String(skill.name ?? slug),
@@ -73,19 +82,19 @@ const rows = skills.map((skill) => {
     content,
     published: true,
     updated_at: new Date().toISOString(),
-  };
+  });
 });
 
 const BATCH_SIZE = 100;
 let written = 0;
 for (let index = 0; index < rows.length; index += BATCH_SIZE) {
   const batch = rows.slice(index, index + BATCH_SIZE);
-  const { error } = await supabase.from("palate_skills").upsert(batch, { onConflict: "slug" });
+  const { error } = await supabase.from("palette_skills").upsert(batch, { onConflict: "slug" });
   if (error) {
-    console.error(`Supabase upsert failed at batch ${index / BATCH_SIZE + 1}:`, error.message);
+    console.error(`Supabase upsert failed at batch ${index / BATCH_SIZE + 1}:`, error.message.slice(0, 300));
     process.exit(1);
   }
   written += batch.length;
   console.log(`Synced ${written}/${rows.length} skills`);
 }
-console.log(`Done. ${rows.length} skills are now available to Palate MCP.`);
+console.log(`Done. ${rows.length} skills are now available to Palette MCP.`);

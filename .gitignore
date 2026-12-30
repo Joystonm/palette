@@ -8,3 +8,5 @@ skills/downloads
 mcp/data
 __pycache__/
 *.pyc
+
+skills/library/

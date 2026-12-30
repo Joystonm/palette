@@ -1,49 +1,96 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckIcon, CopyIcon } from "./Icons";
+import { ArrowUpRight, CheckIcon, CopyIcon } from "./Icons";
 
-const PREPARE_COMMAND = `cd F:\\palate\\mcp
-npm install
-npm run snapshot
-npm run build`;
+const MCP_URL = "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp";
 
-const AGENT_PROMPT = `set up the palate mcp server for this project.
+const AGENT_PROMPT = `Connect this project to the hosted Palette MCP server.
 
-1. read F:\\palate\\mcp\\README.md and follow the local setup steps.
-   run the install, snapshot, and build commands before adding the server.
-2. add the server to the agent you are running in. never print or save any keys in the repo.
-3. when the server is added, tell me if i need to restart you. then list the palate tools to check that it works.`;
+Server URL: ${MCP_URL}
+Transport: Streamable HTTP
+Name: palette
+
+Do not install a local server, use npx, or create a new server. Add this URL to the MCP client you are running in, restart if needed, then list the tools and call palette_start with a short summary of this task to confirm the live catalog is working.`;
 
 const CLIENTS = [
   {
     id: "claude-code",
     label: "Claude Code",
-    note: "run it in your project folder, then start claude there.",
-    code: "claude mcp add palate -- node F:\\palate\\mcp\\dist\\index.js",
+    note: "run this in your project, then restart Claude Code if the tools do not appear.",
+    code: `claude mcp add --transport http palette ${MCP_URL}`,
   },
   {
-    id: "desktop",
-    label: "Desktop / Cursor",
-    note: "add this to your mcp config, then restart the app.",
+    id: "cursor",
+    label: "Cursor",
+    note: "add this to ~/.cursor/mcp.json, then reload Cursor.",
     code: `{
   "mcpServers": {
-    "palate": {
-      "command": "node",
-      "args": ["F:\\\\palate\\\\mcp\\\\dist\\\\index.js"]
+    "palette": {
+      "url": "${MCP_URL}"
+    }
+  }
+}`,
+  },
+  {
+    id: "codex",
+    label: "Codex",
+    note: "add this to ~/.codex/config.toml, then start a new session.",
+    code: `[mcp_servers.palette]
+url = "${MCP_URL}"`,
+  },
+  {
+    id: "generic",
+    label: "Generic",
+    note: "any MCP client that supports Streamable HTTP can use this URL.",
+    code: `{
+  "mcpServers": {
+    "palette": {
+      "url": "${MCP_URL}"
     }
   }
 }`,
   },
 ];
 
+const TOOLS = [
+  { name: "palette_start", copy: "Find the right skills for a task." },
+  { name: "palette_skill", copy: "Load the full instructions for a skill." },
+  { name: "palette_search", copy: "Search the full library by keyword or category." },
+  { name: "palette_rules", copy: "Read the Palette quality charter." },
+  { name: "palette_audit", copy: "Check a draft against the protocol." },
+];
+
 export function McpPage() {
   const [activeClient, setActiveClient] = useState("claude-code");
   const [copied, setCopied] = useState<string | null>(null);
+  const [live, setLive] = useState<"checking" | "live" | "offline">("checking");
+  const [skillCount, setSkillCount] = useState<number | null>(null);
   const copyTimer = useRef<number | null>(null);
   const client = CLIENTS.find((item) => item.id === activeClient) ?? CLIENTS[0];
 
   useEffect(() => {
     return () => {
       if (copyTimer.current) window.clearTimeout(copyTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(MCP_URL)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { skills?: number } | null) => {
+        if (cancelled) return;
+        if (typeof data?.skills === "number") {
+          setSkillCount(data.skills);
+          setLive("live");
+        } else {
+          setLive("offline");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLive("offline");
+      });
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -79,165 +126,198 @@ export function McpPage() {
   return (
     <div className="connect-page">
       <section className="connect-hero" aria-labelledby="connect-title">
+        <div className="connect-hero__glow" aria-hidden="true" />
+        <div className="connect-hero__ghost" aria-hidden="true">
+          MCP
+        </div>
         <div className="shell connect-hero__inner">
           <p className="eyebrow">
-            <span className="eyebrow__num">MCP</span> palate for agents
+            <span className="eyebrow__num">MCP</span> live for agents
           </p>
-          <h1 className="display connect-title" id="connect-title">
-            connect your agent.
-          </h1>
-          <p className="connect-lead">
-            palate plugs into claude code, cursor, codex and other mcp clients.
-          </p>
+          <div className="connect-hero__grid">
+            <div className="connect-hero__copy">
+              <h1 className="display connect-title" id="connect-title">
+                Plug your agent into <em>Palette.</em>
+              </h1>
+              <p className="connect-lead">
+                The full skill library over one remote MCP URL. Add it once. Add or edit skills in
+                Supabase forever.
+              </p>
+              <div className="connect-hero__proof" aria-live="polite">
+                <span className={`connect-status connect-status--${live}`}>
+                  <i aria-hidden="true" />
+                  {live === "checking" ? "checking" : live === "live" ? "live" : "offline"}
+                </span>
+                <span>{skillCount ? `${skillCount.toLocaleString()} skills` : "live catalog"}</span>
+                <span>Supabase-backed</span>
+                <span>Streamable HTTP</span>
+              </div>
+            </div>
+
+            <aside className="connect-endpoint-card" aria-label="Palette MCP server URL">
+              <div className="connect-endpoint-card__top">
+                <span className="connect-status connect-status--light">
+                  <i aria-hidden="true" /> remote
+                </span>
+                <span>server URL</span>
+              </div>
+              <button
+                type="button"
+                className="connect-endpoint-url"
+                onClick={() => copyText("url", MCP_URL)}
+                aria-label="Copy Palette MCP server URL"
+                data-cursor="Copy"
+              >
+                <code>{MCP_URL}</code>
+                <span className="connect-endpoint-copy">
+                  {copied === "url" ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
+                </span>
+              </button>
+              <div className="connect-endpoint-actions">
+                <a href={MCP_URL} target="_blank" rel="noopener noreferrer">
+                  View health <ArrowUpRight size={13} />
+                </a>
+                <span>one URL. no local install.</span>
+              </div>
+            </aside>
+          </div>
         </div>
       </section>
 
       <main className="connect-main">
         <div className="shell connect-shell">
-          <section className="connect-block" aria-labelledby="ask-title">
+          <section className="connect-block connect-block--install" aria-labelledby="install-title">
             <div className="connect-block__head">
-              <h2 id="ask-title">ask your agent to set it up</h2>
-              <p>paste this into your agent. it will walk through the setup and confirm the tools are live.</p>
-            </div>
-            <div className="connect-prompt">
-              <div className="connect-code__head">
-                <span>prompt</span>
-                <button
-                  type="button"
-                  data-cursor="Copy"
-                  onClick={() => copyText("prompt", AGENT_PROMPT)}
-                >
-                  {copyLabel("prompt", "copy")}
-                </button>
-              </div>
-              <pre>
-                <code>{AGENT_PROMPT}</code>
-              </pre>
-            </div>
-          </section>
-
-          <div className="connect-or" aria-hidden="true">
-            <span>or</span>
-          </div>
-
-          <section className="connect-block" aria-labelledby="self-title">
-            <div className="connect-block__head">
-              <h2 id="self-title">set it up yourself</h2>
-              <p>three steps. no config guesswork.</p>
+              <span className="connect-kicker">01 / Install</span>
+              <h2 id="install-title">Add it to your agent.</h2>
+              <p>Pick your client, copy the command, restart. There is no local setup step.</p>
             </div>
 
-            <ol className="connect-steps">
-              <li className="connect-step">
-                <div className="connect-step__title">
-                  <span>1</span>
-                  <h3>prepare the server</h3>
-                </div>
-                <p>run this once to install, build, and seed the local skill snapshot.</p>
-                <div className="connect-code">
-                  <div className="connect-code__head">
-                    <span>terminal</span>
-                    <button
-                      type="button"
-                      data-cursor="Copy"
-                      onClick={() => copyText("prepare", PREPARE_COMMAND)}
-                    >
-                      {copyLabel("prepare", "copy")}
-                    </button>
-                  </div>
-                  <pre>
-                    <code>{PREPARE_COMMAND}</code>
-                  </pre>
-                </div>
-              </li>
-
-              <li className="connect-step">
-                <div className="connect-step__title">
-                  <span>2</span>
-                  <h3>add it to your agent</h3>
-                </div>
-                <p>pick your agent, copy the command, and add it to your client.</p>
-
-                <div className="connect-client">
-                  <div className="connect-client__tabs" role="tablist" aria-label="Choose your agent">
-                    {CLIENTS.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="tab"
-                        id={`connect-tab-${item.id}`}
-                        aria-selected={activeClient === item.id}
-                        aria-controls="connect-client-panel"
-                        className={`connect-client__tab ${activeClient === item.id ? "is-active" : ""}`}
-                        onClick={() => setActiveClient(item.id)}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div
-                    className="connect-code"
-                    id="connect-client-panel"
-                    role="tabpanel"
-                    aria-labelledby={`connect-tab-${client.id}`}
+            <div className="connect-client">
+              <div className="connect-client__tabs" role="tablist" aria-label="Choose your agent">
+                {CLIENTS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    id={`connect-tab-${item.id}`}
+                    aria-selected={activeClient === item.id}
+                    aria-controls="connect-client-panel"
+                    className={`connect-client__tab ${activeClient === item.id ? "is-active" : ""}`}
+                    onClick={() => setActiveClient(item.id)}
                   >
-                    <div className="connect-code__head">
-                      <span>{client.label}</span>
-                      <button
-                        type="button"
-                        data-cursor="Copy"
-                        onClick={() => copyText("client", client.code)}
-                      >
-                        {copyLabel("client", "copy")}
-                      </button>
-                    </div>
-                    <pre>
-                      <code>{client.code}</code>
-                    </pre>
-                    <p className="connect-client__note">{client.note}</p>
-                  </div>
-                </div>
-              </li>
-
-              <li className="connect-step">
-                <div className="connect-step__title">
-                  <span>3</span>
-                  <h3>check it works</h3>
-                </div>
-                <p>start a new session and ask your agent:</p>
-                <div className="connect-test">
-                  <code>list the palate tools</code>
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div
+                className="connect-code"
+                id="connect-client-panel"
+                role="tabpanel"
+                aria-labelledby={`connect-tab-${client.id}`}
+              >
+                <div className="connect-code__head">
+                  <span>{client.label}</span>
                   <button
                     type="button"
                     data-cursor="Copy"
-                    onClick={() => copyText("test", "list the palate tools")}
+                    onClick={() => copyText("client", client.code)}
                   >
-                    {copyLabel("test", "copy")}
+                    {copyLabel("client", "copy")}
                   </button>
                 </div>
-                <p className="connect-hint">you should see 5 palate tools.</p>
-              </li>
-            </ol>
+                <pre>
+                  <code>{client.code}</code>
+                </pre>
+                <p className="connect-client__note">{client.note}</p>
+              </div>
+            </div>
+          </section>
+
+          <div className="connect-lower-grid">
+            <section className="connect-block" aria-labelledby="ask-title">
+              <div className="connect-block__head">
+                <span className="connect-kicker">02 / Ask</span>
+                <h2 id="ask-title">Let the agent set it up.</h2>
+                <p>Paste this into your agent and it will add the hosted server and verify the tools.</p>
+              </div>
+              <div className="connect-prompt">
+                <div className="connect-code__head">
+                  <span>prompt</span>
+                  <button
+                    type="button"
+                    data-cursor="Copy"
+                    onClick={() => copyText("prompt", AGENT_PROMPT)}
+                  >
+                    {copyLabel("prompt", "copy")}
+                  </button>
+                </div>
+                <pre>
+                  <code>{AGENT_PROMPT}</code>
+                </pre>
+              </div>
+            </section>
+
+            <section className="connect-block" aria-labelledby="tools-title">
+              <div className="connect-block__head">
+                <span className="connect-kicker">03 / Tools</span>
+                <h2 id="tools-title">What it can call.</h2>
+                <p>Five focused tools, one live catalog.</p>
+              </div>
+              <ul className="connect-tools">
+                {TOOLS.map((tool, index) => (
+                  <li key={tool.name} className="connect-tool">
+                    <span className="connect-tool__index">{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <code>{tool.name}</code>
+                      <p>{tool.copy}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          <section className="connect-live" aria-labelledby="live-title">
+            <div>
+              <span className="connect-kicker connect-kicker--light">Live catalog</span>
+              <h2 id="live-title">Update Supabase. The next call sees it.</h2>
+            </div>
+            <div className="connect-live__copy">
+              <p>
+                Every published row in <code>palette_skills</code> is served from Supabase. Add or
+                edit a skill and it appears without redeploying the MCP server or reinstalling your
+                client.
+              </p>
+              <div className="connect-live__meta">
+                <span>
+                  <strong>{skillCount ? skillCount.toLocaleString() : "4,929"}</strong> skills live
+                </span>
+                <span>Cache window: 60s</span>
+              </div>
+            </div>
           </section>
 
           <section className="connect-trouble" aria-labelledby="trouble-title">
-            <h2 id="trouble-title">not working?</h2>
+            <span className="connect-kicker">Troubleshooting</span>
+            <h2 id="trouble-title">Not working?</h2>
             <dl>
               <div>
-                <dt>no palate tools</dt>
-                <dd>restart your agent. most load mcp servers when they start.</dd>
+                <dt>No Palette tools</dt>
+                <dd>Restart your agent. Most MCP clients load servers when they start.</dd>
               </div>
               <div>
-                <dt>the server won&apos;t start</dt>
+                <dt>Connection fails</dt>
                 <dd>
-                  run the prepare command again and confirm <code>F:\palate\mcp\dist\index.js</code>{" "}
-                  exists.
+                  Open the endpoint URL in a browser. It should return JSON with the live skill
+                  count.
                 </dd>
               </div>
               <div>
-                <dt>want the live catalog?</dt>
+                <dt>Skill not appearing</dt>
                 <dd>
-                  add your supabase keys to <code>mcp/.env</code> and run{" "}
-                  <code>npm run sync:supabase</code>. new skills appear within 60 seconds.
+                  Confirm <code>published = true</code> in <code>palette_skills</code>, then wait
+                  up to 60 seconds for the cache.
                 </dd>
               </div>
             </dl>
