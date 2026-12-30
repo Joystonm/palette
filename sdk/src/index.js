@@ -1,0 +1,205 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+export const DEFAULT_ENDPOINT = "https://palette-skills.pages.dev/api/mcp";
+
+export class PaletteError extends Error {
+  constructor(message, details = {}) {
+    super(message);
+    this.name = "PaletteError";
+    this.details = details;
+  }
+}
+
+export class PaletteAuditError extends PaletteError {
+  constructor(audit) {
+    super(
+      `Palette audit failed: ${(audit.critical_issues ?? []).join(" ") || "unknown issues"}`,
+      { audit },
+    );
+    this.name = "PaletteAuditError";
+    this.audit = audit;
+  }
+}
+
+function parseToolResult(tool, result) {
+  const text = result.content?.find((item) => item.type === "text")?.text ?? "";
+  if (result.isError) {
+    throw new PaletteError(`Palette tool ${tool} failed: ${text || "unknown error"}`, {
+      tool,
+      text,
+    });
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+function buildSkillBlock(skill, index) {
+  return `PALETTE SKILL ${index + 1}: ${skill.name} (${skill.slug})
+Summary: ${skill.summary || "No summary provided."}
+Instructions:
+${skill.instructions}`;
+}
+
+export class Palette {
+  constructor(options = {}) {
+    this.endpoint = options.endpoint || DEFAULT_ENDPOINT;
+    this.clientName = options.clientName || "palette-skill-sdk";
+    this.clientVersion = options.clientVersion || "0.1.0";
+    this._client = null;
+  }
+
+  async connect() {
+    if (this._client) return this._client;
+    const transport = new StreamableHTTPClientTransport(new URL(this.endpoint));
+    const client = new Client({ name: this.clientName, version: this.clientVersion });
+    await client.connect(transport);
+    this._client = client;
+    return client;
+  }
+
+  async close() {
+    if (!this._client) return;
+    await this._client.close();
+    this._client = null;
+  }
+
+  async callTool(name, args = {}) {
+    const client = await this.connect();
+    const result = await client.callTool({ name, arguments: args });
+    return parseToolResult(name, result);
+  }
+
+  async start(task, options = {}) {
+    return this.callTool("palette_start", {
+      task,
+      intent: options.intent || "general",
+      limit: options.limit ?? 3,
+    });
+  }
+
+  async loadSkill(slug, options = {}) {
+    return this.callTool("palette_skill", {
+      slug,
+      max_chars: options.maxChars ?? 20000,
+    });
+  }
+
+  async search(query, options = {}) {
+    return this.callTool("palette_search", {
+      query,
+      ...(options.category ? { category: options.category } : {}),
+      limit: options.limit ?? 8,
+    });
+  }
+
+  async audit(draft, loadedSkills) {
+    return this.callTool("palette_audit", {
+      draft,
+      loaded_skills: loadedSkills,
+    });
+  }
+
+  async prepare(task, options = {}) {
+    const intent = options.intent || "general";
+    const recommendation = await this.start(task, {
+      intent,
+      limit: options.limit ?? 3,
+    });
+    const candidates = (recommendation.recommended_skills ?? []).slice(
+      0,
+      options.maxSkills ?? 2,
+    );
+    const skills = [];
+
+    for (const candidate of candidates) {
+      try {
+        const document = await this.loadSkill(candidate.slug, {
+          maxChars: options.maxChars ?? 8000,
+        });
+        skills.push({
+          slug: document.skill?.slug ?? candidate.slug,
+          name: document.skill?.name ?? candidate.name,
+          summary: document.skill?.summary ?? candidate.summary,
+          instructions: document.instructions,
+        });
+      } catch (error) {
+        if (options.onSkillError) {
+          options.onSkillError(error, candidate);
+        }
+      }
+    }
+
+    if (options.requireSkill !== false && skills.length === 0) {
+      throw new PaletteError(
+        "Palette did not load any skills. Check the MCP connection or the recommended slugs.",
+        { recommendation },
+      );
+    }
+
+    const systemPrompt = this.buildSystemPrompt({ task, recommendation, skills });
+    return {
+      task,
+      intent,
+      confidence: recommendation.routing?.confidence ?? null,
+      strategy: recommendation.routing?.strategy ?? null,
+      recommendation,
+      skills,
+      loadedSlugs: skills.map((skill) => skill.slug),
+      systemPrompt,
+    };
+  }
+
+  buildSystemPrompt({ recommendation, skills }) {
+    const loaded = skills
+      .map((skill, index) => buildSkillBlock(skill, index))
+      .join("\n\n---\n\n");
+    return `PALETTE PROTOCOL — PRELOADED
+
+The Palette router selected the skills below for this task. They are already loaded; you do not need to call palette_start or palette_skill again.
+
+You must apply these instructions literally. If a skill conflicts with an explicit user request, follow the user and state the conflict. Do not answer from generic memory before applying the loaded instructions.
+
+Router confidence: ${recommendation.routing?.confidence ?? "unknown"}
+Router strategy: ${recommendation.routing?.strategy ?? "unknown"}
+
+${loaded}`;
+  }
+
+  buildMessages(prepared, options = {}) {
+    const system = [options.system, prepared.systemPrompt].filter(Boolean).join("\n\n");
+    return [
+      ...(system ? [{ role: "system", content: system }] : []),
+      ...(options.history ?? []),
+      { role: "user", content: prepared.task },
+    ];
+  }
+
+  async run(task, modelCall, options = {}) {
+    const prepared = await this.prepare(task, options);
+    const messages = this.buildMessages(prepared, {
+      system: options.system,
+      history: options.history,
+    });
+    const result = await modelCall({
+      task,
+      prepared,
+      messages,
+      systemPrompt: prepared.systemPrompt,
+    });
+    const draft =
+      typeof result === "string"
+        ? result
+        : typeof result?.text === "string"
+          ? result.text
+          : JSON.stringify(result);
+    const audit = await this.audit(draft, prepared.loadedSlugs);
+    if (options.throwOnAuditFailure !== false && !audit.passed) {
+      throw new PaletteAuditError(audit);
+    }
+    return { result, audit, prepared, messages };
+  }
+}
