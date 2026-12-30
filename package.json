@@ -1,0 +1,28 @@
+{
+  "name": "palette",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Palette — creative judgment and practical skills for AI agents.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "deploy": "npx @convex-dev/static-hosting deploy"
+  },
+  "dependencies": {
+    "@convex-dev/static-hosting": "^0.2.2",
+    "@fontsource-variable/lora": "^5.2.5",
+    "@fontsource-variable/manrope": "^5.2.5",
+    "convex": "^1.52.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.2",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5"
+  }
+}
