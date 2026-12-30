@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
-const endpoint = process.env.PALETTE_MCP_URL ?? "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp";
+const endpoint = process.env.PALETTE_MCP_URL ?? "https://palette-skills.pages.dev/api/mcp";
 const transport = new StreamableHTTPClientTransport(new URL(endpoint));
 const client = new Client({ name: "palette-remote-smoke-test", version: "0.1.0" });
 await client.connect(transport);

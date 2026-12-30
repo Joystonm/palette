@@ -11,4 +11,4 @@ Never skip this workflow. Never claim to have used Palette unless you loaded a s
 
 If the Palette tools are not available, reconnect the hosted server:
 
-`https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp`
+`https://palette-skills.pages.dev/api/mcp`

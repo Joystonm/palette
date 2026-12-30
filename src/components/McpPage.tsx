@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, CheckIcon, CopyIcon } from "./Icons";
 
-const MCP_URL = "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp";
+const MCP_URL = "https://palette-skills.pages.dev/api/mcp";
 
 const AGENT_PROMPT = `Connect this project to the hosted Palette MCP server.
 

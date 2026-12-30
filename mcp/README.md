@@ -4,7 +4,7 @@ The Palette skill library as one hosted MCP server. No local install, no local p
 
 ## Connect
 
-- **Server URL:** `https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp`
+- **Server URL:** `https://palette-skills.pages.dev/api/mcp`
 - **Transport:** Streamable HTTP
 - **Name:** `palette`
 
@@ -13,7 +13,7 @@ The endpoint is stateless. Any MCP client that supports remote Streamable HTTP c
 ### Claude Code
 
 ```bash
-claude mcp add --transport http palette https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp
+claude mcp add --transport http palette https://palette-skills.pages.dev/api/mcp
 ```
 
 ### Cursor
@@ -24,7 +24,7 @@ Add this to `~/.cursor/mcp.json`, then reload Cursor.
 {
   "mcpServers": {
     "palette": {
-      "url": "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp"
+      "url": "https://palette-skills.pages.dev/api/mcp"
     }
   }
 }
@@ -36,7 +36,7 @@ Add this to `~/.codex/config.toml`, then start a new session.
 
 ```toml
 [mcp_servers.palette]
-url = "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp"
+url = "https://palette-skills.pages.dev/api/mcp"
 ```
 
 ### Generic
@@ -45,7 +45,7 @@ url = "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp"
 {
   "mcpServers": {
     "palette": {
-      "url": "https://oyoxonpupwdugnuxytyl.supabase.co/functions/v1/mcp"
+      "url": "https://palette-skills.pages.dev/api/mcp"
     }
   }
 }
