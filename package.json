@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Palette — creative judgment and practical skills for AI agents.",
+  "description": "Palette \u00e2\u20ac\u201d creative judgment and practical skills for AI agents.",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
@@ -24,5 +24,6 @@
     "@vitejs/plugin-react": "^4.5.2",
     "typescript": "~5.8.3",
     "vite": "^6.3.5"
-  }
+  },
+  "license": "MIT"
 }

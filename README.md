@@ -281,4 +281,4 @@ Do not add local embedding workloads to the primary contribution path. The hoste
 
 ## License
 
-No license has been declared yet. This repository is being prepared for an open-source release; add a root `LICENSE` file before publishing. Individual skill files may carry source-specific license metadata.
+The Palette codebase is released under the [MIT License](LICENSE.md). Individual skill files may carry source-specific license metadata.
