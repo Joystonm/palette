@@ -4,7 +4,6 @@
 - **Event:** Build Break
 - **What it does:** A skill orchestration and quality layer for AI agents. Palette routes a task into an enforced plan, loads the right skill instructions in order, and audits the result before delivery.
 - **Live app:** https://warmhearted-cuttlefish-576.convex.site
-- **Remote MCP:** https://palette-skills.pages.dev/api/mcp
 - **Repo:** https://github.com/Joystonm/palette
 - **Frontend:** Convex static hosting (React 19 + Vite)
 - **Convex deployment:** https://warmhearted-cuttlefish-576.convex.cloud
