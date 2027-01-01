@@ -3,11 +3,8 @@ import { ArrowUpRight } from "./Icons";
 import { Reveal } from "./Reveal";
 
 const exploreLinks = [
-  { label: "The library", href: "#library", index: "01" },
-  { label: "Skill index", href: "/skills", index: "02" },
-  { label: "MCP", href: "/mcp", index: "03" },
-  { label: "Creative skills", href: "#skills", index: "04" },
-  { label: "Taste lab", href: "#playground", index: "05" },
+  { label: "Skill index", href: "/skills", index: "01" },
+  { label: "MCP", href: "/mcp", index: "02" },
 ];
 
 type FooterProps = {
