@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Nav } from "./components/Nav";
 import { Hero } from "./components/Hero";
 import { Ticker } from "./components/Ticker";
@@ -11,7 +11,6 @@ import { RuleBoard } from "./components/RuleBoard";
 import { FinalCta } from "./components/FinalCta";
 import { Footer } from "./components/Footer";
 import { Cursor } from "./components/Cursor";
-import { StartModal } from "./components/StartModal";
 
 const SkillIndex = lazy(() => import("./components/SkillIndex").then((module) => ({ default: module.SkillIndex })));
 const McpPage = lazy(() => import("./components/McpPage").then((module) => ({ default: module.McpPage })));
@@ -26,11 +25,8 @@ const getSitePage = (): SitePage => {
 };
 
 export default function App() {
-  const [startOpen, setStartOpen] = useState(false);
   const [page] = useState<SitePage>(getSitePage);
   const standalone = page !== "home";
-  const openStart = useCallback(() => setStartOpen(true), []);
-  const closeStart = useCallback(() => setStartOpen(false), []);
 
   useEffect(() => {
     document.title =
@@ -56,7 +52,7 @@ export default function App() {
   return (
     <div className={`site ${page === "skills" ? "site--skills" : page === "mcp" ? "site--mcp" : ""}`}>
       <a className="skip-link" href="#main">Skip to content</a>
-      <Nav onGetStarted={openStart} standalone={standalone} currentPage={page} />
+      <Nav standalone={standalone} currentPage={page} />
       <main id="main">
         {page === "skills" ? (
           <Suspense fallback={<div className="index-loading index-loading--page" aria-hidden="true" />}>
@@ -77,12 +73,11 @@ export default function App() {
             <HowItWorks />
             <FieldGuide />
             <RuleBoard />
-            <FinalCta onGetStarted={openStart} />
+            <FinalCta />
           </>
         )}
       </main>
       <Footer standalone={standalone} />
-      <StartModal open={startOpen} onClose={closeStart} standalone={standalone} />
       <Cursor />
     </div>
   );

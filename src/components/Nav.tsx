@@ -8,12 +8,11 @@ const links = [
 ];
 
 type NavProps = {
-  onGetStarted: () => void;
   standalone?: boolean;
   currentPage?: "home" | "skills" | "mcp";
 };
 
-export function Nav({ onGetStarted, standalone = false, currentPage = "home" }: NavProps) {
+export function Nav({ standalone = false, currentPage = "home" }: NavProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState("");
@@ -102,10 +101,10 @@ export function Nav({ onGetStarted, standalone = false, currentPage = "home" }: 
             <CoffeeIcon size={16} />
             <span>Buy me a coffee</span>
           </a>
-          <button className="nav__cta" type="button" onClick={onGetStarted}>
+          <a className="nav__cta" href="/skills">
             Get started
             <ArrowUpRight size={14} />
-          </button>
+          </a>
           <button
             className="nav__menu"
             type="button"
@@ -131,17 +130,10 @@ export function Nav({ onGetStarted, standalone = false, currentPage = "home" }: 
             </a>
           ))}
         </div>
-        <button
-          className="btn btn--ink nav__mobile-cta"
-          type="button"
-          onClick={() => {
-            closeMenu();
-            onGetStarted();
-          }}
-        >
+        <a className="btn btn--ink nav__mobile-cta" href="/skills" onClick={closeMenu}>
           Get started
           <ArrowUpRight size={16} />
-        </button>
+        </a>
         <p className="nav__mobile-note">Creative judgment for agents that make things.</p>
       </div>
     </header>
