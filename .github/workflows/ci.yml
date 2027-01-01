@@ -27,6 +27,8 @@ jobs:
         run: cd mcp && npm test
       - name: Routing evaluation
         run: cd mcp && node scripts/eval-routing.mjs
+      - name: MCP scenario suite
+        run: cd mcp && npm run test:scenarios
       - name: SDK tests
         run: cd sdk && npm ci && npm test
       - name: SDK smoke test

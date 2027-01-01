@@ -164,6 +164,7 @@ It reports top-1 category accuracy, plan coverage, multi-intent coverage, and in
 ```bash
 cd mcp
 npm test
+npm run test:scenarios
 npm run smoke:remote
 ```
 

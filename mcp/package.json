@@ -14,7 +14,8 @@
     "sync:supabase": "node scripts/sync-supabase.mjs",
     "smoke:remote": "node scripts/remote-smoke-test.mjs",
     "catalog:export": "node scripts/export-site-catalog.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:scenarios": "node scripts/scenario-test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",

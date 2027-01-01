@@ -1,0 +1,66 @@
+[
+  {
+    "id": "sqli-remediation",
+    "task": "Fix a SQL injection vulnerability in a Node API",
+    "expectedCategory": "security"
+  },
+  {
+    "id": "saas-threat-model",
+    "task": "Threat model a multi-tenant SaaS application",
+    "expectedCategory": "security"
+  },
+  {
+    "id": "editorial-landing-page",
+    "task": "Design a bold editorial landing page for a creative education platform",
+    "expectedCategory": "design"
+  },
+  {
+    "id": "accessible-dashboard",
+    "task": "Build an accessible React dashboard with responsive tables",
+    "expectedCategory": "code"
+  },
+  {
+    "id": "developer-launch-email",
+    "task": "Write a product launch email for a developer tool",
+    "expectedCategory": "writing"
+  },
+  {
+    "id": "saas-video-script",
+    "task": "Create a short video script for a SaaS feature launch",
+    "expectedCategory": "video"
+  },
+  {
+    "id": "interview-synthesis",
+    "task": "Synthesize 12 customer interview transcripts into key themes",
+    "expectedCategory": "research"
+  },
+  {
+    "id": "b2b-gtm-strategy",
+    "task": "Develop a go-to-market strategy for a B2B AI product",
+    "expectedCategory": "workflow"
+  },
+  {
+    "id": "coffee-launch-page",
+    "task": "Design and ship a launch page for a new coffee subscription",
+    "expectedCategory": "design",
+    "multiIntent": true,
+    "limit": 3
+  },
+  {
+    "id": "security-remediation-guide",
+    "task": "Audit API security and write the remediation guide",
+    "expectedCategory": "security",
+    "multiIntent": true,
+    "limit": 3
+  },
+  {
+    "id": "postgres-query-optimization",
+    "task": "Optimize Postgres queries for a high-traffic analytics table",
+    "expectedCategory": "code"
+  },
+  {
+    "id": "product-demo-video",
+    "task": "Turn a product demo recording into a polished launch video",
+    "expectedCategory": "video"
+  }
+]

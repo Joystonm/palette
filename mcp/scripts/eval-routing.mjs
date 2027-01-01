@@ -91,7 +91,7 @@ if (process.env.EVAL_VERBOSE) {
 }
 console.log("EVAL", JSON.stringify(summary, null, 2));
 
-const minTop1 = Number(process.env.EVAL_MIN_TOP1 ?? 0.8);
+const minTop1 = Number(process.env.EVAL_MIN_TOP1 ?? 0.85);
 const minPlan = Number(process.env.EVAL_MIN_PLAN ?? 0.95);
 const minMulti = Number(process.env.EVAL_MIN_MULTI ?? 0.8);
 const minIntent = Number(process.env.EVAL_MIN_INTENT ?? 0.9);
