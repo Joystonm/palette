@@ -1,49 +1,67 @@
 # Palette
 
-**A skill library and hosted MCP server that gives AI agents the taste and judgment a better model alone cannot provide.**
+**Skill routing, orchestration, and verification for AI agents.**
 
 [![Live site](https://img.shields.io/badge/live-palette--skills.pages.dev-e24a2a?style=for-the-badge)](https://palette-skills.pages.dev)
-[![MCP endpoint](https://img.shields.io/badge/MCP-palette--skills.pages.dev%2Fapi%2Fmcp-24231f?style=for-the-badge)](https://palette-skills.pages.dev/api/mcp)
+[![Remote MCP](https://img.shields.io/badge/MCP-palette--skills.pages.dev%2Fapi%2Fmcp-24231f?style=for-the-badge)](https://palette-skills.pages.dev/api/mcp)
+[![Skills](https://img.shields.io/badge/catalog-4%2C900%2B%20skills-4f7c51?style=for-the-badge)](https://palette-skills.pages.dev/skills)
 
-Palette exists because stronger models still produce the same generic, static AI-style UI. Put a top-tier model on a design task without the right skill and it reaches for the default patterns: safe gradients, obvious cards, no point of view. The missing ingredient is not more model capacity — it is skill.
+Palette is a hosted remote MCP server and SDK that gives AI agents the right procedural knowledge before they produce work. It combines a live catalog of practical skills with a stateful run protocol: an agent receives a context-specific skill plan, loads every planned skill in order, and passes an audit before it delivers its answer.
 
-Palette is that skill layer for agents. It packages 4,929 practical skills across design, code, writing, motion, research, security, and workflow, then makes them available through a hosted remote MCP server, an SDK that preloads skills before a model call, and a Claude Code guard that enforces the workflow. The principle is the same for people and agents: judgment comes from repeated practice, and an agent can only produce work beyond the default when it is given the right skill before it starts.
+Strong models still default to familiar patterns. Palette is the layer that makes an agent work from a method, a set of constraints, and a quality bar instead of generic habits.
+
+## Why Palette
+
+A large skill catalog is only useful if an agent finds the right skill and actually uses it. Palette solves both problems.
+
+- **Routing** — semantic search, intent inference, and a category/domain hierarchy turn a task into a short, relevant skill plan.
+- **Orchestration** — `palette_start` creates a run with a `run_id` and an ordered plan. `palette_skill` validates the next step and records it. There is no silent browsing through 4,900 skills.
+- **Verification** — `palette_audit` refuses to pass while a planned skill is missing, so the protocol is checked by the server rather than left to the model's discretion.
+- **Guardrails** — the Claude Code hook blocks other tools until the plan is loaded and blocks the final reply until the audit passes.
+- **Low-confidence handling** — when the route is unclear, Palette returns `NEEDS_ROUTING` instead of guessing. The agent must browse the hierarchy or ask a clarifying question first.
+
+The result is a repeatable workflow:
+
+1. Route the task.
+2. Negotiate the category and domain when the task is ambiguous.
+3. Load one skill at a time.
+4. Apply the instructions.
+5. Audit the result.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Task[Agent task] --> Start[palette_start]
+  Start --> Confidence{Route confidence}
+  Confidence -->|high| Plan[Create run plan]
+  Confidence -->|low| Route[NEEDS_ROUTING]
+  Route --> Browse[palette_browse / clarifying question]
+  Browse --> Start
+  Plan --> Step1[palette_skill: step 1]
+  Step1 --> Step2[palette_skill: step 2 ...]
+  Step2 --> Audit[palette_audit]
+  Audit -->|passed| Deliver[Agent delivers work]
+  Audit -->|missing skills| Step1
+```
+
+The hosted MCP server is the control plane: it owns the skill catalog, semantic routing, run state, and protocol validation. The Cloudflare Pages function is the public endpoint and proxy. The React site documents and indexes the catalog. The SDK embeds the same protocol in application code.
 
 ## Live services
 
 | Service | URL |
 | --- | --- |
 | Website | https://palette-skills.pages.dev |
-| MCP server | `https://palette-skills.pages.dev/api/mcp` |
+| Remote MCP | `https://palette-skills.pages.dev/api/mcp` |
 | Convex mirror | https://warmhearted-cuttlefish-576.convex.site |
 
-## What is in this repository
-
-- **The Palette site** — homepage, skill index, and MCP connection guide built with React, TypeScript, and Vite.
-- **The hosted MCP** — a Supabase Edge Function with semantic skill routing, an official MCP SDK transport, rate limiting, and event logging.
-- **The SDK** — `palette-skill-sdk`, a small wrapper that calls `palette_start` and `palette_skill` before a model call, injects the selected skills into the system context, and runs `palette_audit` afterward.
-- **The Claude Code guard** — hooks that block non-Palette tools until Palette skills are loaded and block final replies until `palette_audit` passes.
-- **Security controls** — Cloudflare proxy-only access to the MCP, per-IP limits, input bounds, security headers, crawler policy, and a detailed review in [`mcp/SECURITY.md`](mcp/SECURITY.md).
+The MCP endpoint is public and requires no local installation or API key.
 
 ## Quick start
 
-Requires Node.js 20+.
+### Connect an agent
 
-```bash
-npm install
-npm run dev
-```
-
-The local site runs at `http://127.0.0.1:5173`.
-
-```bash
-npm run build     # typecheck and production build
-npm run preview   # serve the production build
-```
-
-## Connect an agent
-
-Add the hosted MCP server in Claude Code:
+Claude Code:
 
 ```bash
 claude mcp add --transport http palette https://palette-skills.pages.dev/api/mcp
@@ -68,11 +86,20 @@ Codex (`~/.codex/config.toml`):
 url = "https://palette-skills.pages.dev/api/mcp"
 ```
 
-See [`mcp/README.md`](mcp/README.md) for the full tool list, protocol pack, and installation guide.
+Restart the client after adding the server. The agent then sees six tools:
 
-## Use the SDK
+| Tool | Purpose |
+| --- | --- |
+| `palette_start` | Route a task and create a stateful run plan. Returns a `run_id`, ordered skills, and the next gate. |
+| `palette_skill` | Load the next planned skill in order with its full instructions. |
+| `palette_search` | Search the catalog by semantic similarity, keyword, category, or domain. |
+| `palette_browse` | Inspect the category/domain hierarchy and rank skills inside it. |
+| `palette_rules` | Read the Palette quality charter. |
+| `palette_audit` | Verify that every planned skill was loaded before delivery. |
 
-The SDK is the Palette-first wrapper for apps that control their own model call:
+### Use the SDK
+
+The SDK is the Palette-first wrapper for applications that control their own model call:
 
 ```bash
 npm install ./sdk
@@ -86,13 +113,97 @@ const palette = new Palette();
 const { result, audit } = await palette.run(
   "Design a bold editorial landing page for a creative education platform",
   ({ messages }) => callYourModel(messages),
-  { intent: "design" },
+  { intent: "design", maxSkills: 3 },
 );
 
 console.log(audit.passed, audit.status);
 ```
 
-`run()` loads the selected skills before the model call and audits the result afterward. See [`sdk/README.md`](sdk/README.md) for the complete API.
+`run()` carries the `run_id` through the whole lifecycle: it starts the plan, loads every planned skill in order, injects the instructions into the system context, and audits the result afterward. See [`sdk/README.md`](sdk/README.md) for the full API.
+
+### Run the site locally
+
+Requires Node.js 20+.
+
+```bash
+npm install
+npm run dev
+```
+
+The local site runs at `http://127.0.0.1:5173`.
+
+```bash
+npm run build     # typecheck and production build
+npm run preview   # serve the production build
+```
+
+## How a run works
+
+`palette_start` returns a high-confidence plan as a concrete contract:
+
+```json
+{
+  "status": "PLAN_READY",
+  "run_id": "0f3e2a5c-7b27-4e5a-9e73-0d2c1d1e9a11",
+  "sequence": [
+    { "step": 1, "slug": "design-neoclassical-pages", "status": "pending" },
+    { "step": 2, "slug": "split-layout-technical", "status": "pending" }
+  ],
+  "gate": {
+    "status": "awaiting_skill_load",
+    "next_step": { "step": 1, "slug": "design-neoclassical-pages" },
+    "next_call": {
+      "tool": "palette_skill",
+      "arguments": {
+        "run_id": "0f3e2a5c-7b27-4e5a-9e73-0d2c1d1e9a11",
+        "slug": "design-neoclassical-pages"
+      }
+    }
+  }
+}
+```
+
+The server rejects out-of-order loads, records each committed skill in `palette_runs`, and returns the next gate on every response. `palette_audit` only passes when every required step has been loaded for that run.
+
+If the task is too vague to route safely, `palette_start` returns `NEEDS_ROUTING`. The agent must call `palette_browse` or ask one clarifying question, then start a new run with a category, domain, or sharper description.
+
+## Skill catalog
+
+The live catalog currently contains **4,900+ skills** across seven top-level categories:
+
+| Category | Domains |
+| --- | --- |
+| Code | Frontend, Backend, Game Dev |
+| Workflow | Automation Tools |
+| Research | Research, Finance |
+| Security | Security |
+| Design | Design, Game Dev, Frontend |
+| Writing | Writing, Social Media |
+| Motion & Video | Motion Graphics, Social Media |
+
+Catalog data lives in Supabase and is served live through the MCP server. New skills become available without redeploying the MCP function or reinstalling clients. Use `palette_browse` to inspect the current hierarchy.
+
+## Always-on enforcement
+
+An MCP server cannot force an arbitrary client to call its tools. Palette provides two enforcement paths.
+
+- **Claude Code hook** — installs hooks that block other tools until the plan is loaded, track `run_id` and loaded skills, and block the final reply until `palette_audit` passes. Files: [`mcp/client/palette-hook.mjs`](mcp/client/palette-hook.mjs) and [`mcp/client/claude-code-settings.json`](mcp/client/claude-code-settings.json).
+- **SDK** — controls the model loop directly, so skill loading happens before the model call and auditing happens before the result is returned.
+
+The protocol pack is also available at [`/palette-guard/`](https://palette-skills.pages.dev/palette-guard/README.md) and [`/palette-protocol.md`](https://palette-skills.pages.dev/palette-protocol.md).
+
+## Security
+
+Palette is a public catalog with server-side abuse controls:
+
+- The Supabase MCP function is proxy-only and rejects direct requests without the Cloudflare proxy secret.
+- Per-IP rate limits are enforced in Supabase; excess requests receive `429` with `Retry-After`.
+- Tool inputs are length-bounded and validated with Zod.
+- Cloudflare Pages applies a Content Security Policy and security headers from [`public/_headers`](public/_headers).
+- Scraper user agents are blocked, and skill bundles require same-site access.
+- `robots.txt` opts out of AI crawler access and blocks API and bundle paths.
+
+The full review and residual risk are documented in [`mcp/SECURITY.md`](mcp/SECURITY.md).
 
 ## Deployment
 
@@ -103,7 +214,16 @@ npm run build
 npx wrangler pages deploy dist --project-name palette-skills --branch main
 ```
 
-The Pages project also hosts the MCP proxy at `/api/mcp` and the Claude Code guard files under `/palette-guard/`.
+The Pages project hosts the site, the MCP proxy at `/api/mcp`, and the guard files at `/palette-guard/`.
+
+### Supabase Edge Function
+
+```bash
+cd mcp
+npx supabase functions deploy mcp --remote=oyoxonpupwdugnuxytyl --no-verify-jwt --yes
+```
+
+The function requires `PALATE_SUPABASE_URL`, `PALATE_SUPABASE_ANON_KEY`, `PALATE_SUPABASE_SERVICE_ROLE_KEY`, and `PALETTE_PROXY_SECRET` in its environment. Secrets stay outside the repository.
 
 ### Convex static mirror
 
@@ -126,22 +246,30 @@ sdk/                          Palette-first SDK
 convex/                       Convex static-hosting deployment config
 ```
 
+Core implementation files:
+
+- [`mcp/supabase/functions/mcp/index.ts`](mcp/supabase/functions/mcp/index.ts) — MCP server, routing, orchestration, audit, and run state.
+- [`mcp/supabase/migrations/20270101060000_palette_browse.sql`](mcp/supabase/migrations/20270101060000_palette_browse.sql) — domain-filtered semantic search.
+- [`mcp/supabase/migrations/20270101070000_palette_orchestration.sql`](mcp/supabase/migrations/20270101070000_palette_orchestration.sql) — `palette_runs` state table.
+- [`sdk/src/index.js`](sdk/src/index.js) — SDK lifecycle.
+- [`mcp/client/palette-hook.mjs`](mcp/client/palette-hook.mjs) — Claude Code guard.
+
 ## Verification
 
 ```bash
 npm run build
 cd mcp && npm run smoke:remote
-cd sdk && npm run smoke
+cd sdk && node test/smoke.mjs
 ```
 
-## Security
+The remote smoke test exercises routing, sequential skill loading, the out-of-order rejection guard, category browsing, and the audit gate against the live endpoint.
 
-Palette is designed as a public catalog, with abuse controls layered on top:
+## Contributing
 
-- The MCP origin is proxy-only and rejects direct Supabase requests.
-- Discovery and tool calls are rate-limited per client, with `429` and `Retry-After` on excess.
-- Tool inputs are length-bounded and validated with Zod.
-- The Cloudflare site sets CSP and security headers, blocks common scraper user agents, and requires same-site access for skill bundles.
-- `robots.txt` opts out of AI crawler access.
+Issues and focused pull requests are welcome. For changes to routing, run state, or security controls, include the behavior being changed, the failure case, and the verification command or live request that proves the fix.
 
-Read the full review and residual risk in [`mcp/SECURITY.md`](mcp/SECURITY.md).
+Do not add local embedding workloads to the primary contribution path. The hosted MCP and CI-friendly smoke tests are the supported verification route.
+
+## License
+
+No license has been declared yet. This repository is being prepared for an open-source release; add a root `LICENSE` file before publishing. Individual skill files may carry source-specific license metadata.
