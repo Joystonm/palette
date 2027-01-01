@@ -1,14 +1,16 @@
 # Palette
 
-**Skill routing, orchestration, and verification for AI agents.**
+**Agents with taste, not just output.**
 
 [![Live site](https://img.shields.io/badge/live-palette--skills.pages.dev-e24a2a?style=for-the-badge)](https://palette-skills.pages.dev)
 [![Remote MCP](https://img.shields.io/badge/MCP-palette--skills.pages.dev%2Fapi%2Fmcp-24231f?style=for-the-badge)](https://palette-skills.pages.dev/api/mcp)
 [![Skills](https://img.shields.io/badge/catalog-4%2C900%2B%20skills-4f7c51?style=for-the-badge)](https://palette-skills.pages.dev/skills)
 
-Palette is a hosted remote MCP server and SDK that gives AI agents the right procedural knowledge before they produce work. It combines a live catalog of practical skills with a stateful run protocol: an agent receives a context-specific skill plan, loads every planned skill in order, and passes an audit before it delivers its answer.
+Every model can generate something. Palette makes it generate the right thing.
 
-Strong models still default to familiar patterns. Palette is the layer that makes an agent work from a method, a set of constraints, and a quality bar instead of generic habits.
+Palette is a quality layer for AI agents. It routes each task through a curated body of practical skill, creates an explicit plan, enforces that the right instructions are loaded before work begins, and verifies the result before delivery. Instead of a blank prompt and a default answer, the agent works from a chosen method, a clear quality bar, and a repeatable process.
+
+Under the hood, Palette combines a live semantic skill catalog, hierarchical category and domain discovery, stateful run orchestration, and a verification protocol. Developers can connect through a hosted MCP endpoint, embed the workflow with the SDK, or enforce it in Claude Code with the guard hook.
 
 ## Why Palette
 
