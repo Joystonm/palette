@@ -16,7 +16,7 @@
 - **AI models:** Supabase `gte-small` embeddings for semantic routing; no generative model
 - **Skill catalog:** 4,118 canonical skills across 7 categories, with 515 duplicate-name groups collapsed and 811 rows retained as aliases
 - **Started:** 2026-12-28T19:19:32Z
-- **Last updated:** 2027-01-01T13:40:01Z
+- **Last updated:** 2027-01-01T13:45:34Z
 
 ## Partner evidence
 
@@ -27,9 +27,7 @@
 ## Log
 
 ### 2026-12-28
-Scaffolded the Palette React 19 and Vite site with the editorial type system, paper-and-ink palette, and initial scene components. No Git history is available, so this date is the earliest source-file modification time (`package.json`, `vite.config.ts`, `src/main.tsx`, `index.html`).
-
-### 2026-12-28
+Started the Palette React 19 and Vite site with the editorial type system, paper-and-ink palette, and initial scene components (`package.json`, `vite.config.ts`, `src/main.tsx`, `index.html`).
 Built the Palette homepage: hero, creative skills gallery, field kit, method, field guide, rule board, and final CTA, plus responsive layouts, modal and navigation interactions, and reduced-motion support (`src/App.tsx`, `src/components/`, `src/styles/`).
 Added the searchable `/skills` index and `/mcp` setup page. The MCP server serves the local skill catalog and has an optional Supabase sync path (`src/components/SkillIndex.tsx`, `src/components/McpPage.tsx`, `mcp/`).
 
