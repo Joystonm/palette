@@ -56,6 +56,6 @@ Skills applied from Palette:
 ## Residual risk
 
 - The public MCP is still accessible to anyone with the public URL. Rate limiting slows bulk extraction, but the only complete anti-scraping/AI-crawler guarantee is end-user authentication plus removing the full skill catalog from public assets.
-- The legacy Convex host has been reduced to a redirect-only deployment. It no longer serves the static skill bundles, closing the previous bypass.
+- The Convex mirror serves the static skill bundles without the Cloudflare middleware. That mirror bypass remains open until the mirror is restricted or retired.
 - The static `SkillIndex` chunk still contains catalog metadata. True anti-scraping requires moving that data behind an authenticated API.
 - The current posture is appropriate for a public catalog but should not be described as unbypassable.

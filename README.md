@@ -56,7 +56,7 @@ The hosted MCP server is the control plane: it owns the skill catalog, semantic 
 | --- | --- |
 | Website | https://palette-skills.pages.dev |
 | Remote MCP | `https://palette-skills.pages.dev/api/mcp` |
-| Legacy Convex host | https://warmhearted-cuttlefish-576.convex.site (redirects to the primary site) |
+| Convex deployment | https://warmhearted-cuttlefish-576.convex.site |
 
 The MCP endpoint is public and requires no local installation or API key.
 
@@ -228,11 +228,11 @@ npx supabase functions deploy mcp --remote=oyoxonpupwdugnuxytyl --no-verify-jwt 
 
 The function requires `PALATE_SUPABASE_URL`, `PALATE_SUPABASE_ANON_KEY`, `PALATE_SUPABASE_SERVICE_ROLE_KEY`, and `PALETTE_PROXY_SECRET` in its environment. Secrets stay outside the repository.
 
-### Legacy Convex redirect
+### Convex static hosting
 
 ```bash
 npm run build
-npx @convex-dev/static-hosting upload --dist ./convex-dist --prod
+npx @convex-dev/static-hosting upload --prod
 ```
 
 ## Repository layout
@@ -247,7 +247,6 @@ functions/                    Cloudflare Pages Functions and middleware
 mcp/                          Hosted MCP source, migrations, docs, security review
 sdk/                          Palette-first SDK
 convex/                       Convex static-hosting deployment config
-convex-dist/                  Redirect-only fallback for the legacy Convex host
 ```
 
 Core implementation files:
