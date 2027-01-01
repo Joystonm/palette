@@ -44,11 +44,12 @@ console.log(audit.passed, audit.status);
 await palette.close();
 ```
 
-`run()` does three things automatically:
+`run()` does four things automatically:
 
-1. Calls `palette_start` with the task.
-2. Calls `palette_skill` for the top skills and prepends their full instructions to the system prompt.
-3. Calls `palette_audit` after the model responds and throws `PaletteAuditError` if the audit fails.
+1. Calls `palette_start` and keeps the returned `run_id` and ordered skill plan.
+2. Loads each planned skill in order with `palette_skill` and the same `run_id`, then prepends their full instructions to the system prompt.
+3. Calls `palette_audit` with the `run_id` after the model responds.
+4. Throws `PaletteAuditError` if the audit fails.
 
 ## Prepare and inject manually
 
@@ -57,8 +58,7 @@ Use this when you already have your own agent loop or provider wrapper.
 ```js
 const prepared = await palette.prepare(task, {
   intent: "code",
-  limit: 3,
-  maxSkills: 2,
+  maxSkills: 3,
   maxChars: 8000,
 });
 
@@ -67,7 +67,7 @@ const messages = palette.buildMessages(prepared, {
 });
 
 const response = await callYourModel(messages);
-const audit = await palette.audit(response.text, prepared.loadedSlugs);
+const audit = await palette.audit(response.text, prepared.loadedSlugs, prepared.runId);
 ```
 
 Anthropic-style callers can pass `prepared.systemPrompt` as `system` and send the user task as the message. OpenAI-style callers can use `palette.buildMessages(...)`.
@@ -81,7 +81,7 @@ Anthropic-style callers can pass `prepared.systemPrompt` as `system` and send th
 | `start(task, options)` | Call `palette_start` directly. |
 | `loadSkill(slug, options)` | Call `palette_skill` directly. |
 | `search(query, options)` | Call `palette_search` directly. |
-| `audit(draft, loadedSlugs)` | Call `palette_audit` directly. |
+| `audit(draft, loadedSlugs, runId)` | Call `palette_audit` directly with the run plan. |
 | `buildMessages(prepared, options)` | Build OpenAI-style messages with the Palette skills in the system prompt. |
 | `close()` | Close the MCP connection. |
 
@@ -96,4 +96,5 @@ node bin/palette-sdk.mjs prepare "Write a product launch email"
 - Default endpoint: `https://palette-skills.pages.dev/api/mcp`
 - Override it with `new Palette({ endpoint: "..." })`.
 - The SDK requires a Palette skill to load unless `requireSkill: false` is passed.
+- If `palette_start` returns `NEEDS_ROUTING`, `prepare()` throws instead of guessing. Pass `category`/`domain` or use `palette_browse` first.
 - `run()` throws by default when `palette_audit` fails; set `throwOnAuditFailure: false` to inspect the audit result instead.

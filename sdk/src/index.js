@@ -77,13 +77,16 @@ export class Palette {
     return this.callTool("palette_start", {
       task,
       intent: options.intent || "general",
-      limit: options.limit ?? 3,
+      ...(options.category ? { category: options.category } : {}),
+      ...(options.domain ? { domain: options.domain } : {}),
+      limit: options.limit ?? options.maxSkills ?? 3,
     });
   }
 
   async loadSkill(slug, options = {}) {
     return this.callTool("palette_skill", {
       slug,
+      ...(options.runId ? { run_id: options.runId } : {}),
       max_chars: options.maxChars ?? 20000,
     });
   }
@@ -96,46 +99,64 @@ export class Palette {
     });
   }
 
-  async audit(draft, loadedSkills) {
+  async audit(draft, loadedSkills, runId) {
     return this.callTool("palette_audit", {
       draft,
+      ...(runId ? { run_id: runId } : {}),
       loaded_skills: loadedSkills,
     });
   }
 
   async prepare(task, options = {}) {
     const intent = options.intent || "general";
+    const maxSkills = options.maxSkills ?? 3;
     const recommendation = await this.start(task, {
       intent,
-      limit: options.limit ?? 3,
+      limit: maxSkills,
+      category: options.category,
+      domain: options.domain,
     });
-    const candidates = (recommendation.recommended_skills ?? []).slice(
-      0,
-      options.maxSkills ?? 2,
-    );
+
+    if (recommendation.status === "NEEDS_ROUTING") {
+      throw new PaletteError(
+        "Palette could not route this task confidently. Use palette_browse to pick a category/domain or provide a clearer task.",
+        { recommendation },
+      );
+    }
+    const runId = recommendation.run_id;
+    if (!runId) {
+      throw new PaletteError("Palette did not return a run_id for the skill plan.", {
+        recommendation,
+      });
+    }
+
+    const plan = (recommendation.sequence ?? []).slice(0, maxSkills);
     const skills = [];
 
-    for (const candidate of candidates) {
+    for (const step of plan) {
       try {
-        const document = await this.loadSkill(candidate.slug, {
+        const document = await this.loadSkill(step.slug, {
+          runId,
           maxChars: options.maxChars ?? 8000,
         });
         skills.push({
-          slug: document.skill?.slug ?? candidate.slug,
-          name: document.skill?.name ?? candidate.name,
-          summary: document.skill?.summary ?? candidate.summary,
+          slug: document.skill?.slug ?? step.slug,
+          name: document.skill?.name ?? step.name,
+          summary: document.skill?.summary ?? "",
           instructions: document.instructions,
         });
       } catch (error) {
         if (options.onSkillError) {
-          options.onSkillError(error, candidate);
+          options.onSkillError(error, step);
+        } else {
+          throw error;
         }
       }
     }
 
     if (options.requireSkill !== false && skills.length === 0) {
       throw new PaletteError(
-        "Palette did not load any skills. Check the MCP connection or the recommended slugs.",
+        "Palette did not load any planned skills. Check the MCP connection or the returned plan.",
         { recommendation },
       );
     }
@@ -144,6 +165,8 @@ export class Palette {
     return {
       task,
       intent,
+      runId,
+      plan,
       confidence: recommendation.routing?.confidence ?? null,
       strategy: recommendation.routing?.strategy ?? null,
       recommendation,
@@ -196,7 +219,7 @@ ${loaded}`;
         : typeof result?.text === "string"
           ? result.text
           : JSON.stringify(result);
-    const audit = await this.audit(draft, prepared.loadedSlugs);
+    const audit = await this.audit(draft, prepared.loadedSlugs, prepared.runId);
     if (options.throwOnAuditFailure !== false && !audit.passed) {
       throw new PaletteAuditError(audit);
     }

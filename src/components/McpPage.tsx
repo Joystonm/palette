@@ -15,13 +15,13 @@ const ALWAYS_ON_RULE = `PALETTE PROTOCOL — ALWAYS ACTIVE
 
 Before producing any design, code, writing, research, planning, critique, or editing response:
 
-1. Call palette_start with a precise summary of the user's task.
-2. If the results are weak or you need a category, call palette_browse with no arguments to see the category tree, then call it with a category or domain and a task query. You can also call palette_search.
-3. Load the selected skills one at a time with palette_skill. Apply each skill before loading the next slug.
+1. Call palette_start with a precise summary of the user's task. Keep the returned run_id and ordered skill plan.
+2. If palette_start returns NEEDS_ROUTING, do not choose a skill at random. Call palette_browse to select a category/domain or ask one clarifying question, then start again.
+3. Load every planned skill in order with palette_skill using the run_id. Apply each skill before loading the next slug.
 4. Apply the loaded instructions literally. If the user's request conflicts, follow the user and state the conflict.
-5. Call palette_audit with your draft and the loaded slugs before the final answer.
+5. Call palette_audit with the same run_id and your draft before the final answer.
 
-Never skip this workflow. Never claim to have used Palette unless you loaded a skill with palette_skill in this turn.`;
+Never skip this workflow. Never claim to have used Palette unless you loaded every planned skill with palette_skill in this turn.`;
 
 const CLIENTS = [
   {
@@ -64,12 +64,12 @@ url = "${MCP_URL}"`,
 ];
 
 const TOOLS = [
-  { name: "palette_start", copy: "Semantically route a task to the best skills." },
-  { name: "palette_skill", copy: "Load the full instructions for a skill." },
+  { name: "palette_start", copy: "Route a task and create an enforced run plan." },
+  { name: "palette_skill", copy: "Load the next planned skill in order." },
   { name: "palette_search", copy: "Search the library by meaning, keyword, or category." },
   { name: "palette_browse", copy: "Browse the category and domain tree, then rank skills inside it." },
   { name: "palette_rules", copy: "Read the Palette quality charter." },
-  { name: "palette_audit", copy: "Check a draft against the protocol." },
+  { name: "palette_audit", copy: "Verify the full run plan before delivery." },
 ];
 
 export function McpPage() {
@@ -307,8 +307,9 @@ export function McpPage() {
                   Palette Guard hook
                 </a>{" "}
                 goes further — it blocks other tools until{" "}
-                <code>palette_start</code> and <code>palette_skill</code> run, and blocks the final
-                answer until <code>palette_audit</code> passes.
+                <code>palette_start</code> creates a plan and every planned{" "}
+                <code>palette_skill</code> loads in order, then blocks the final answer until{" "}
+                <code>palette_audit</code> passes for that run.
               </p>
             </div>
             <div className="connect-prompt connect-protocol__card">

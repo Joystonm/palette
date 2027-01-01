@@ -45,14 +45,53 @@ const first = parse(
     arguments: { task: "Design a technical documentation page", intent: "design", limit: 2 },
   }),
 );
-const slug = first.recommended_skills?.[0]?.slug;
-const loaded = slug
-  ? parse(await client.callTool({ name: "palette_skill", arguments: { slug, max_chars: 4000 } }))
-  : null;
+const runId = first.run_id;
+const plan = first.sequence ?? [];
+const loadedDocs = [];
+for (const step of plan) {
+  const document = parse(
+    await client.callTool({
+      name: "palette_skill",
+      arguments: { slug: step.slug, run_id: runId, max_chars: 4000 },
+    }),
+  );
+  loadedDocs.push(document);
+}
+const slug = plan[0]?.slug;
 console.log(
   "LOADED",
-  JSON.stringify({ slug, chars: loaded?.instructions?.length ?? 0 }),
+  JSON.stringify({
+    run_id: runId,
+    plan: plan.map((step) => step.slug),
+    loaded: loadedDocs.map((document) => document.skill?.slug),
+    final_gate: loadedDocs.at(-1)?.gate?.status,
+    chars: loadedDocs[0]?.instructions?.length ?? 0,
+  }),
 );
+
+const orderTest = parse(
+  await client.callTool({
+    name: "palette_start",
+    arguments: { task: "Design a technical documentation page", intent: "design", limit: 2 },
+  }),
+);
+if (orderTest.sequence?.length > 1) {
+  const outOfOrder = await client.callTool({
+    name: "palette_skill",
+    arguments: {
+      slug: orderTest.sequence[1].slug,
+      run_id: orderTest.run_id,
+      max_chars: 1000,
+    },
+  });
+  console.log(
+    "ORDER_GUARD",
+    JSON.stringify({
+      isError: outOfOrder.isError ?? false,
+      message: outOfOrder.content?.[0]?.text?.slice(0, 160),
+    }),
+  );
+}
 
 const search = parse(
   await client.callTool({
@@ -117,7 +156,8 @@ const audit = parse(
     name: "palette_audit",
     arguments: {
       draft: "A complete draft response with a clear hierarchy, one visual tension, and a concrete direction for the next step.",
-      loaded_skills: slug ? [slug] : [],
+      run_id: runId,
+      loaded_skills: loadedDocs.map((document) => document.skill?.slug).filter(Boolean),
     },
   }),
 );

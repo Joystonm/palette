@@ -57,12 +57,12 @@ A `GET` to the server URL returns the live health payload, including the current
 
 | Tool | Purpose |
 | --- | --- |
-| `palette_start` | Call first for a task. Returns the most relevant skills from the live library. |
-| `palette_skill` | Load the full instructions for one skill by slug. |
+| `palette_start` | Call first for a task. Returns a `run_id` and an ordered skill plan. |
+| `palette_skill` | Load the next planned skill in order using the `run_id`. |
 | `palette_search` | Search the full library by keyword or category. |
 | `palette_browse` | Browse the category and domain tree, then rank matching skills inside it. |
 | `palette_rules` | Read the Palette quality charter and operating protocol. |
-| `palette_audit` | Check a draft and loaded skills before delivery. |
+| `palette_audit` | Check a draft against the completed run plan before delivery. |
 
 Resources: `palette://charter` and `palette://catalog`.
 
@@ -101,6 +101,19 @@ npx supabase functions deploy mcp --remote=oyoxonpupwdugnuxytyl --no-verify-jwt 
 - The backfill function is `supabase/functions/embed-skills`.
 - `embed-skills` requires the `PALETTE_ADMIN_TOKEN` secret in the function environment.
 
+## Orchestration and run plans
+
+`palette_start` is now a policy gate, not just a recommender. It creates a short-lived run in `public.palette_runs` and returns:
+
+- `run_id` — required for loading and auditing the plan.
+- `sequence` — the ordered list of required skills.
+- `gate` — the next tool call and remaining steps.
+- `policy` — the rule that every planned skill must be loaded in order.
+
+`palette_skill` validates the slug against the run plan, rejects out-of-order loads, and records each step. `palette_audit` fails while any planned step is missing. If routing confidence is low, `palette_start` returns `NEEDS_ROUTING` instead of guessing; the agent must call `palette_browse` or ask a clarifying question and then start a new run.
+
+The migration is [`supabase/migrations/20270101070000_palette_orchestration.sql`](supabase/migrations/20270101070000_palette_orchestration.sql).
+
 For a few new rows, call the backfill function:
 
 ```bash
@@ -122,9 +135,9 @@ An MCP server cannot force a client to call its tools. The protocol pack adds a 
 Copy the rule into `CLAUDE.md`, `AGENTS.md`, or a Cursor rule. For Claude Code, copy `palette-hook.mjs` to `.claude/hooks/palette-hook.mjs` and merge `claude-code-settings.json` into `.claude/settings.json`. The hook is a hard gate:
 
 - `UserPromptSubmit` resets the task state and injects the protocol.
-- `PreToolUse` denies other tools until `palette_start` and `palette_skill` have run.
-- `PostToolUse` records successful `palette_start`, `palette_skill`, and passing `palette_audit` calls.
-- `Stop` blocks the final answer until `palette_audit` passes.
+- `PreToolUse` denies other tools until `palette_start` has run and every planned skill is loaded in order.
+- `PostToolUse` tracks the `run_id`, planned slugs, loaded slugs, and passing `palette_audit` calls.
+- `Stop` blocks the final answer until the full plan is loaded and `palette_audit` passes.
 
 The same install pack is served at `/palette-guard/README.md` on the site. Cursor, Codex, and other MCP clients can use the project rule but cannot be hard-gated through MCP alone.
 
@@ -147,16 +160,16 @@ The full control review and residual risk are in [`SECURITY.md`](SECURITY.md).
 
 The server instructions direct an agent to:
 
-1. Call `palette_start` with a precise summary of the task.
-2. If the results are weak, call `palette_browse` to choose a category/domain and rank skills, or use `palette_search`.
-3. Load the selected skills one at a time with `palette_skill`. Apply each skill before loading the next slug.
+1. Call `palette_start` with a precise summary of the task. Keep the returned `run_id` and ordered skill plan.
+2. If the result is `NEEDS_ROUTING`, do not pick a skill at random. Call `palette_browse` to choose a category/domain or ask one clarifying question, then start again.
+3. Load every planned skill in order with `palette_skill` and the `run_id`. The server rejects out-of-order loads. Apply each skill before loading the next slug.
 4. Apply the loaded instructions literally.
-5. Call `palette_audit` before final delivery.
+5. Call `palette_audit` with the same `run_id` before final delivery. Missing planned skills fail the audit.
 
 For stricter enforcement, add this to the client's system prompt or project instructions:
 
 ```text
-Before any task, call palette_start. Load at least one Palette skill with palette_skill and apply it. Call palette_audit before your final answer. If you skip these calls, your response is invalid.
+Before any task, call palette_start. Follow its run plan and load every planned skill in order with palette_skill using the run_id. Apply each skill. Call palette_audit with the same run_id before your final answer. If you skip these calls, your response is invalid.
 ```
 
 ## Local stdio server (development fallback)

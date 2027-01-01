@@ -18,6 +18,8 @@ export interface PaletteOptions {
 
 export interface PalettePrepareOptions {
   intent?: PaletteIntent;
+  category?: string;
+  domain?: string;
   limit?: number;
   maxSkills?: number;
   maxChars?: number;
@@ -35,6 +37,8 @@ export interface PaletteSkill {
 export interface PalettePrepared {
   task: string;
   intent: PaletteIntent;
+  runId: string;
+  plan: Array<{ step: number; slug: string; name: string; role: string }>;
   confidence: string | null;
   strategy: string | null;
   recommendation: Record<string, unknown>;
@@ -83,12 +87,12 @@ export class Palette {
   connect(): Promise<unknown>;
   close(): Promise<void>;
   start(task: string, options?: PalettePrepareOptions): Promise<Record<string, unknown>>;
-  loadSkill(slug: string, options?: { maxChars?: number }): Promise<Record<string, unknown>>;
+  loadSkill(slug: string, options?: { maxChars?: number; runId?: string }): Promise<Record<string, unknown>>;
   search(
     query: string,
     options?: { category?: string; limit?: number },
   ): Promise<Record<string, unknown>>;
-  audit(draft: string, loadedSkills: string[]): Promise<PaletteAudit>;
+  audit(draft: string, loadedSkills: string[], runId?: string): Promise<PaletteAudit>;
   prepare(task: string, options?: PalettePrepareOptions): Promise<PalettePrepared>;
   buildSystemPrompt(input: {
     recommendation: Record<string, unknown>;
