@@ -104,3 +104,12 @@ node bin/palette-sdk.mjs prepare "Write a product launch email"
 - If `palette_start` returns `NEEDS_ROUTING`, `prepare()` throws instead of guessing. Pass `category`/`domain` or use `palette_browse` first.
 - `run()` extracts application evidence from the draft for each loaded skill. Pass `applications` as an array or callback to control that evidence explicitly.
 - `run()` throws by default when `palette_audit` fails; set `throwOnAuditFailure: false` to inspect the audit result instead.
+
+## Tests
+
+```bash
+npm test
+npm run smoke
+```
+
+The test suite covers routing failures, plan loading, audit evidence, clamps, custom application callbacks, and direct tool wrappers.

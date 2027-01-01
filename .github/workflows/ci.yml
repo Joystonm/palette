@@ -23,7 +23,11 @@ jobs:
         run: npm ci && npm run build
       - name: Remote MCP smoke test
         run: cd mcp && npm ci && npm run smoke:remote
+      - name: MCP edge and security tests
+        run: cd mcp && npm test
       - name: Routing evaluation
         run: cd mcp && node scripts/eval-routing.mjs
+      - name: SDK tests
+        run: cd sdk && npm ci && npm test
       - name: SDK smoke test
-        run: cd sdk && npm ci && npm run smoke
+        run: cd sdk && npm run smoke

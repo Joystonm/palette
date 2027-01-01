@@ -46,7 +46,7 @@ function buildApplications(draft, skills) {
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => sentence.trim())
     .filter(Boolean);
-  return skills.map((skill) => {
+  return skills.flatMap((skill) => {
     const skillTokens = textTokens(skill.instructions);
     let best = "";
     let bestScore = 0;
@@ -60,13 +60,9 @@ function buildApplications(draft, skills) {
         best = sentence;
       }
     }
-    return {
-      slug: skill.slug,
-      applied:
-        bestScore >= 2
-          ? `Applied ${skill.name}: ${best.slice(0, 600)}`
-          : `Draft does not yet evidence the instructions from ${skill.name}.`,
-    };
+    return bestScore >= 2
+      ? [{ slug: skill.slug, applied: `Applied ${skill.name}: ${best.slice(0, 600)}` }]
+      : [];
   });
 }
 
@@ -112,7 +108,7 @@ export class Palette {
       intent: options.intent || "general",
       ...(options.category ? { category: options.category } : {}),
       ...(options.domain ? { domain: options.domain } : {}),
-      limit: options.limit ?? options.maxSkills ?? 3,
+      limit: Math.min(5, Math.max(1, Math.floor(options.limit ?? options.maxSkills ?? 3))),
     });
   }
 
@@ -143,7 +139,7 @@ export class Palette {
 
   async prepare(task, options = {}) {
     const intent = options.intent || "general";
-    const maxSkills = options.maxSkills ?? 3;
+    const maxSkills = Math.min(5, Math.max(1, Math.floor(options.maxSkills ?? 3)));
     const recommendation = await this.start(task, {
       intent,
       limit: maxSkills,

@@ -264,8 +264,10 @@ Core implementation files:
 
 ```bash
 npm run build
+cd mcp && npm test
 cd mcp && npm run smoke:remote
 cd mcp && node scripts/eval-routing.mjs
+cd sdk && npm test
 cd sdk && node test/smoke.mjs
 ```
 

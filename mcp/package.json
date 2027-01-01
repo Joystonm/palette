@@ -13,7 +13,8 @@
     "snapshot": "node scripts/snapshot-local.mjs",
     "sync:supabase": "node scripts/sync-supabase.mjs",
     "smoke:remote": "node scripts/remote-smoke-test.mjs",
-    "catalog:export": "node scripts/export-site-catalog.mjs"
+    "catalog:export": "node scripts/export-site-catalog.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",

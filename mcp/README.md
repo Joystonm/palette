@@ -159,6 +159,16 @@ EVAL_VERBOSE=1 node scripts/eval-routing.mjs
 
 It reports top-1 category accuracy, plan coverage, multi-intent coverage, and intent detection accuracy. The default thresholds guard the live endpoint in CI.
 
+## Tests
+
+```bash
+cd mcp
+npm test
+npm run smoke:remote
+```
+
+The edge suite covers tool schemas, routing, ordering, idempotency, aliases, audit evidence, validation, and live security controls. The smoke test exercises the end-to-end agent path.
+
 ## Funnel logging
 
 Each `palette_start`, `palette_skill`, `palette_search`, `palette_browse`, and `palette_audit` call is recorded in `public.palette_events` when the Edge Function has the service role key. The service role key remains server-side; there are no public insert policies on the table.

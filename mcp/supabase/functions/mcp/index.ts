@@ -386,14 +386,28 @@ function extractSkillChecklist(content: string) {
   const ruleLines = lines.filter((line) =>
     /\b(must|never|always|avoid|require|rule|checklist)\b/i.test(line),
   );
-  return [...new Set([...ruleLines, ...listLines])].slice(0, 6);
+  const combined = [...new Set([...ruleLines, ...listLines])].slice(0, 6);
+  if (combined.length > 0) return combined;
+  return content
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(
+      (sentence) =>
+        sentence.length >= 20 &&
+        sentence.length <= 280 &&
+        !sentence.startsWith("---") &&
+        !sentence.startsWith("#"),
+    )
+    .slice(0, 3);
 }
 
-function sharedTokenCount(a: string, b: string) {
+function sharedTokenCount(a: string, b: string, exclude?: Set<string>) {
   const left = new Set(tokenize(a));
   const right = new Set(tokenize(b));
   let count = 0;
   for (const token of left) {
+    if (exclude?.has(token)) continue;
     if (right.has(token)) count += 1;
   }
   return count;
@@ -1198,6 +1212,30 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
       },
     },
     async ({ task, intent = "general", category, domain, limit = 3 }) => {
+      if (category || domain) {
+        const catalog = await getCatalog();
+        const knownCategories = new Set(catalog.map((skill) => skill.category.toLowerCase()));
+        const knownDomains = new Set(catalog.map((skill) => skill.domain.toLowerCase()));
+        const categoryKey = normalizeCategory(category);
+        const domainKey = normalizeDomain(domain);
+        if (
+          categoryKey &&
+          !knownCategories.has(categoryKey) &&
+          !knownDomains.has(categoryKey)
+        ) {
+          return jsonError({
+            error: `Unknown category '${category}'.`,
+            available_categories: [...knownCategories].sort(),
+            available_domains: [...knownDomains].sort(),
+          });
+        }
+        if (domainKey && !knownDomains.has(domainKey)) {
+          return jsonError({
+            error: `Unknown domain '${domain}'.`,
+            available_domains: [...knownDomains].sort(),
+          });
+        }
+      }
       const ranked = await recommendSkills(
         task,
         intent as Intent,
@@ -1521,6 +1559,13 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           view: "view" in result ? result.view : "error",
         },
       });
+      if ("error" in result) {
+        return jsonError({
+          protocol: "PALETTE",
+          backend: "supabase",
+          ...result,
+        });
+      }
       return jsonResult({
         protocol: "PALETTE",
         backend: "supabase",
@@ -1635,7 +1680,8 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           applicationChecks.push({ slug, status: "skill-unavailable" });
           continue;
         }
-        const overlap = sharedTokenCount(note, document.content);
+        const nameTokens = new Set(tokenize(document.skill.name));
+        const overlap = sharedTokenCount(note, document.content, nameTokens);
         if (overlap < 2) {
           critical.push(
             `Application note for '${slug}' does not reference a concrete instruction from that skill. Quote or paraphrase the rule you applied.`,
