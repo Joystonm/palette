@@ -120,7 +120,10 @@ async function requestRateLimitAction(request: Request): Promise<{ action: strin
 
     if (toolNames.length > 0) {
       const tool = toolNames[0];
-      const limit = tool === "palette_skill" || tool === "palette_search" ? 30 : 60;
+      const limit =
+        tool === "palette_skill" || tool === "palette_search" || tool === "palette_browse"
+          ? 30
+          : 60;
       return { action: `tool:${tool}`, limit };
     }
     if (messages.some((message) => message?.method === "tools/list")) {
@@ -207,9 +210,9 @@ You have access to Palette, a live skill library for taste and practical judgmen
 
 WORKFLOW:
 1. Call palette_start with a precise summary of the task before you design, write, code, research, plan, critique, or execute it. This is required, not optional.
-2. Read the recommendations. Call palette_skill with at least one recommended slug and load the full instructions before acting. Prefer 2–4 relevant skills.
-3. Apply the loaded instructions literally. If a skill conflicts with an explicit user request, follow the user and state the conflict.
-4. If the recommendations are not enough, call palette_search with keywords or a category.
+2. If the task could span several disciplines, call palette_browse to inspect the category tree, then drill down with a category/domain and the task query. Use palette_search for extra matches.
+3. Load the chosen skills one at a time with palette_skill. Apply one skill before requesting the next; do not skip the middle of the sequence.
+4. Apply the loaded instructions literally. If a skill conflicts with an explicit user request, follow the user and state the conflict.
 5. Before final delivery, call palette_audit with your draft and the slugs you loaded.
 6. Never claim to have used Palette unless you actually loaded a skill with palette_skill in this turn.`;
 
@@ -317,16 +320,25 @@ async function semanticSkills(
   query: string,
   limit: number,
   category?: string,
+  domain?: string,
 ): Promise<SkillMeta[]> {
   if (!query.trim()) return [];
   try {
     const embedding = await embedQuery(query);
     if (embedding.length === 0) return [];
-    const { data, error } = await supabase.rpc("match_palette_skills", {
-      query_embedding: embedding,
-      match_count: Math.max(1, Math.min(limit, 50)),
-      match_category: category?.trim().toLowerCase() || null,
-    });
+    const matchCount = Math.max(1, Math.min(limit, 50));
+    const { data, error } = domain
+      ? await supabase.rpc("match_palette_skills_filtered", {
+          query_embedding: embedding,
+          match_count: matchCount,
+          match_category: category?.trim().toLowerCase() || null,
+          match_domain: domain.trim().toLowerCase(),
+        })
+      : await supabase.rpc("match_palette_skills", {
+          query_embedding: embedding,
+          match_count: matchCount,
+          match_category: category?.trim().toLowerCase() || null,
+        });
     if (error) throw new Error(error.message);
     return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
       ...normalizeMeta(row),
@@ -546,6 +558,212 @@ async function searchSkills(query: string, category: string | undefined, limit: 
   };
 }
 
+const CATEGORY_LABELS: Record<string, string> = {
+  code: "Code",
+  design: "Design",
+  video: "Motion & Video",
+  writing: "Writing",
+  research: "Research",
+  security: "Security",
+  workflow: "Workflow",
+};
+
+const CATEGORY_ALIASES: Record<string, string> = {
+  motion: "video",
+  "motion video": "video",
+  "motion & video": "video",
+  ui: "design",
+};
+
+const DOMAIN_ALIASES: Record<string, string> = {
+  game: "game dev",
+  games: "game dev",
+  "game dev": "game dev",
+  "game development": "game dev",
+  "front end": "frontend",
+  "front-end": "frontend",
+  frontend: "frontend",
+  "back end": "backend",
+  "back-end": "backend",
+  backend: "backend",
+  motion: "motion graphics",
+  "motion graphics": "motion graphics",
+  video: "motion graphics",
+  automation: "automation tools",
+  "automation tools": "automation tools",
+  "social media": "social media",
+  finance: "finance",
+};
+
+function categoryLabel(category: string) {
+  return CATEGORY_LABELS[category] ?? category.charAt(0).toUpperCase() + category.slice(1);
+}
+
+function buildCategoryTree(skills: SkillMeta[]) {
+  const categories = new Map<
+    string,
+    {
+      id: string;
+      label: string;
+      count: number;
+      domains: Map<string, { id: string; label: string; count: number }>;
+    }
+  >();
+
+  for (const skill of skills) {
+    const categoryId = skill.category.toLowerCase();
+    const domainId = skill.domain.toLowerCase();
+    let category = categories.get(categoryId);
+    if (!category) {
+      category = {
+        id: categoryId,
+        label: categoryLabel(categoryId),
+        count: 0,
+        domains: new Map(),
+      };
+      categories.set(categoryId, category);
+    }
+    category.count += 1;
+    const domain = category.domains.get(domainId);
+    if (domain) domain.count += 1;
+    else category.domains.set(domainId, { id: domainId, label: skill.domain, count: 1 });
+  }
+
+  const sorted = [...categories.values()]
+    .map((category) => ({
+      ...category,
+      domains: [...category.domains.values()].sort((a, b) => b.count - a.count),
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  return {
+    categories: sorted,
+    domains: sorted.flatMap((category) =>
+      category.domains.map((domain) => ({ ...domain, category: category.id })),
+    ),
+  };
+}
+
+async function browseSkills(
+  category: string | undefined,
+  domain: string | undefined,
+  query: string | undefined,
+  limit: number,
+) {
+  const skills = await getCatalog();
+  const knownCategories = new Set(skills.map((skill) => skill.category.toLowerCase()));
+  const knownDomains = new Set(skills.map((skill) => skill.domain.toLowerCase()));
+
+  let categoryKey = category?.trim().toLowerCase() ?? "";
+  let domainKey = domain?.trim().toLowerCase() ?? "";
+  categoryKey = CATEGORY_ALIASES[categoryKey] ?? categoryKey;
+  domainKey = DOMAIN_ALIASES[domainKey] ?? domainKey;
+
+  if (categoryKey && !knownCategories.has(categoryKey)) {
+    if (knownDomains.has(categoryKey)) {
+      domainKey = domainKey || categoryKey;
+      categoryKey = "";
+    } else {
+      return {
+        error: `Unknown category '${category}'.`,
+        available_categories: [...knownCategories].sort(),
+        available_domains: [...knownDomains].sort(),
+      };
+    }
+  }
+  if (domainKey && !knownDomains.has(domainKey)) {
+    return {
+      error: `Unknown domain '${domain}'.`,
+      available_domains: [...knownDomains].sort(),
+    };
+  }
+
+  const tree = buildCategoryTree(skills);
+  const queryText = query?.trim() ?? "";
+  if (!categoryKey && !domainKey && !queryText) {
+    return {
+      view: "categories",
+      total_skills: skills.length,
+      categories: tree.categories,
+      domains: tree.domains,
+      next_step:
+        "Pick a category and domain, then call palette_browse with a task query. Load the selected skills one at a time with palette_skill.",
+    };
+  }
+
+  const filtered = skills.filter(
+    (skill) =>
+      (!categoryKey || skill.category.toLowerCase() === categoryKey) &&
+      (!domainKey || skill.domain.toLowerCase() === domainKey),
+  );
+
+  if (!queryText && !domainKey) {
+    const categoryNode = tree.categories.find((node) => node.id === categoryKey);
+    return {
+      view: "category",
+      category: categoryKey,
+      count: filtered.length,
+      domains: categoryNode?.domains ?? [],
+      next_step:
+        "Choose a domain and add a task query to get ranked skills. Load the chosen skills one at a time with palette_skill.",
+    };
+  }
+
+  let results;
+  if (queryText) {
+    const semantic = await semanticSkills(queryText, 50, categoryKey || undefined, domainKey || undefined);
+    const semanticBySlug = new Map(semantic.map((skill) => [skill.slug, skill.similarity ?? 0]));
+    const tokens = tokenize(queryText);
+    const phrase = queryText.toLowerCase();
+    const extras = filtered
+      .filter((skill) => !semanticBySlug.has(skill.slug))
+      .map((skill) => ({ skill, keyword: scoreSkill(skill, tokens, phrase).score }))
+      .filter((item) => item.keyword > 0)
+      .sort((a, b) => b.keyword - a.keyword)
+      .slice(0, 20)
+      .map((item) => item.skill);
+    const pool = semantic.length ? [...semantic, ...extras] : filtered;
+    results = dedupeByName(rankCandidates(pool, semanticBySlug, tokens, phrase, "general")).slice(
+      0,
+      limit,
+    );
+  } else {
+    results = [...filtered]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, limit)
+      .map((skill) => ({
+        ...skill,
+        score: 1,
+        similarity: 0,
+        matchedTerms: [],
+        why: "Listed within the selected domain.",
+      }));
+  }
+
+  return {
+    view: "skills",
+    category: categoryKey || null,
+    domain: domainKey || null,
+    query: queryText || null,
+    total_matches: results.length,
+    skills: results.map((skill, index) => ({
+      step: index + 1,
+      slug: skill.slug,
+      name: skill.name,
+      summary: skill.summary || skill.description,
+      category: skill.category,
+      domain: skill.domain,
+      why: skill.why,
+    })),
+    loading_protocol:
+      "Load and apply the selected skills one at a time, in order. Call palette_skill for step 1, finish applying it, then call palette_skill for the next step.",
+    next_step:
+      results.length > 0
+        ? "Call palette_skill with the first slug, then repeat for the next slug after it is applied."
+        : "No skills matched. Try a broader query or choose another domain.",
+  };
+}
+
 type PaletteEvent = {
   tool: string;
   intent?: string | null;
@@ -594,7 +812,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
     user_agent: context.userAgent?.slice(0, 200) ?? null,
   };
   const server = new McpServer(
-    { name: "palette-mcp", version: "1.1.0" },
+    { name: "palette-mcp", version: "1.2.0" },
     { instructions: SERVER_INSTRUCTIONS },
   );
 
@@ -633,11 +851,18 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           catalog_size: (await getCatalog()).length,
         },
         directive:
-          "NEXT STEP: call palette_skill with at least one recommended slug. Do not produce the deliverable until the skill instructions are loaded and applied.",
+          "NEXT STEP: call palette_skill for the first recommended slug. Apply that skill, then call palette_skill for the next slug one by one. Do not produce the deliverable until the skill instructions are loaded and applied.",
         warning:
           ranked.confidence === "low"
-            ? "Low semantic confidence. Ask a clarifying question or call palette_search with a category before loading a skill."
+            ? "Low semantic confidence. Ask a clarifying question or call palette_search or palette_browse with a category before loading a skill."
             : null,
+        sequence: ranked.results.map((skill, index) => ({
+          step: index + 1,
+          slug: skill.slug,
+          name: skill.name,
+        })),
+        loading_protocol:
+          "Load one skill at a time with palette_skill. Finish applying the current skill before requesting the next.",
         recommended_skills: ranked.results.map((skill) => ({
           ...compactSkill(skill),
           score: Math.round(skill.score * 100) / 100,
@@ -717,6 +942,58 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           why: skill.why,
         })),
         next_step: "Call palette_skill with the slug of the most relevant result before producing work.",
+      });
+    },
+  );
+
+  server.registerTool(
+    "palette_browse",
+    {
+      title: "Browse Palette by category and domain",
+      description:
+        "Hierarchical skill browser. Call with no arguments to see the category tree. Add a category or domain and a task query to see ranked skills. Load the selected skills one at a time with palette_skill.",
+      inputSchema: {
+        category: z
+          .string()
+          .max(64)
+          .optional()
+          .describe("Top-level category: code, design, video, writing, research, security, workflow."),
+        domain: z
+          .string()
+          .max(100)
+          .optional()
+          .describe("Domain inside a category: Frontend, Backend, Game Dev, Design, Motion Graphics, Writing, Research, Security, Automation Tools, Social Media, Finance."),
+        query: z
+          .string()
+          .max(1000)
+          .optional()
+          .describe("The task description used to rank skills inside the selected category/domain."),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(30)
+          .optional()
+          .describe("Maximum skills to return in the skills view. Defaults to 8."),
+      },
+    },
+    async ({ category, domain, query = "", limit = 8 }) => {
+      const result = await browseSkills(category, domain, query, limit);
+      logEvent({
+        tool: "palette_browse",
+        query,
+        slugs: "skills" in result ? result.skills.map((skill) => skill.slug) : [],
+        meta: {
+          ...baseMeta,
+          category: category ?? null,
+          domain: domain ?? null,
+          view: "view" in result ? result.view : "error",
+        },
+      });
+      return jsonResult({
+        protocol: "PALETTE",
+        backend: "supabase",
+        ...result,
       });
     },
   );
@@ -928,7 +1205,7 @@ Deno.serve(async (request) => {
     return jsonResponse(
       {
         name: "palette-mcp",
-        version: "1.1.0",
+        version: "1.2.0",
         transport: "streamable-http",
         backend: "supabase",
         semantic_search: true,

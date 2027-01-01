@@ -69,6 +69,49 @@ console.log(
   }),
 );
 
+const browseTree = parse(await client.callTool({ name: "palette_browse", arguments: {} }));
+console.log(
+  "BROWSE_TREE",
+  JSON.stringify({
+    view: browseTree.view,
+    total: browseTree.total_skills,
+    categories: browseTree.categories?.length,
+  }),
+);
+
+const browseCategory = parse(
+  await client.callTool({ name: "palette_browse", arguments: { category: "code" } }),
+);
+console.log(
+  "BROWSE_CATEGORY",
+  JSON.stringify({
+    view: browseCategory.view,
+    category: browseCategory.category,
+    domains: browseCategory.domains?.map((item) => item.id ?? item.name ?? item.domain),
+  }),
+);
+
+const browseSkills = parse(
+  await client.callTool({
+    name: "palette_browse",
+    arguments: {
+      category: "code",
+      domain: "frontend",
+      query: "build an accessible React dashboard",
+      limit: 4,
+    },
+  }),
+);
+console.log(
+  "BROWSE_SKILLS",
+  JSON.stringify({
+    view: browseSkills.view,
+    total: browseSkills.total_matches,
+    steps: browseSkills.skills?.map((skill) => ({ step: skill.step, slug: skill.slug })),
+    loading_protocol: browseSkills.loading_protocol,
+  }),
+);
+
 const audit = parse(
   await client.callTool({
     name: "palette_audit",

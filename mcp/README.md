@@ -60,6 +60,7 @@ A `GET` to the server URL returns the live health payload, including the current
 | `palette_start` | Call first for a task. Returns the most relevant skills from the live library. |
 | `palette_skill` | Load the full instructions for one skill by slug. |
 | `palette_search` | Search the full library by keyword or category. |
+| `palette_browse` | Browse the category and domain tree, then rank matching skills inside it. |
 | `palette_rules` | Read the Palette quality charter and operating protocol. |
 | `palette_audit` | Check a draft and loaded skills before delivery. |
 
@@ -129,13 +130,13 @@ The same install pack is served at `/palette-guard/README.md` on the site. Curso
 
 ## Funnel logging
 
-Each `palette_start`, `palette_skill`, `palette_search`, and `palette_audit` call is recorded in `public.palette_events` when the Edge Function has the service role key. The service role key remains server-side; there are no public insert policies on the table.
+Each `palette_start`, `palette_skill`, `palette_search`, `palette_browse`, and `palette_audit` call is recorded in `public.palette_events` when the Edge Function has the service role key. The service role key remains server-side; there are no public insert policies on the table.
 
 ## Security and rate limits
 
 The Supabase MCP function is now proxy-only. It requires the `PALETTE_PROXY_SECRET` header that the Cloudflare Pages proxy injects, so direct calls to the `*.supabase.co` function return `403`.
 
-- Per-IP rate limits are enforced server-side through `palette_rate_limits`. Discovery and health are limited to 30/min; `palette_start`, `palette_skill`, `palette_search`, and `palette_audit` are limited to 30–60/min depending on cost. Exceeded requests return `429` with `Retry-After`.
+- Per-IP rate limits are enforced server-side through `palette_rate_limits`. Discovery and health are limited to 30/min; `palette_start`, `palette_skill`, `palette_search`, `palette_browse`, and `palette_audit` are limited to 30–60/min depending on cost. Exceeded requests return `429` with `Retry-After`.
 - Task, slug, query, category, draft, and loaded-skill inputs are length-bounded.
 - Cloudflare Pages serves a CSP and security headers from `public/_headers`, and blocks known scraper user agents plus non-same-site requests to `/skill-bundles/` in `functions/_middleware.ts`.
 - `public/robots.txt` opts out of AI crawler access and blocks API/bundle paths.
@@ -147,9 +148,10 @@ The full control review and residual risk are in [`SECURITY.md`](SECURITY.md).
 The server instructions direct an agent to:
 
 1. Call `palette_start` with a precise summary of the task.
-2. Call `palette_skill` with at least one recommended slug.
-3. Apply the loaded instructions literally.
-4. Call `palette_audit` before final delivery.
+2. If the results are weak, call `palette_browse` to choose a category/domain and rank skills, or use `palette_search`.
+3. Load the selected skills one at a time with `palette_skill`. Apply each skill before loading the next slug.
+4. Apply the loaded instructions literally.
+5. Call `palette_audit` before final delivery.
 
 For stricter enforcement, add this to the client's system prompt or project instructions:
 

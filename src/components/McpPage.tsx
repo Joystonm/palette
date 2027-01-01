@@ -16,9 +16,10 @@ const ALWAYS_ON_RULE = `PALETTE PROTOCOL — ALWAYS ACTIVE
 Before producing any design, code, writing, research, planning, critique, or editing response:
 
 1. Call palette_start with a precise summary of the user's task.
-2. Read the recommended skills and call palette_skill for at least one relevant slug.
-3. Apply the loaded instructions literally. If the user's request conflicts, follow the user and state the conflict.
-4. Call palette_audit with your draft and the loaded slugs before the final answer.
+2. If the results are weak or you need a category, call palette_browse with no arguments to see the category tree, then call it with a category or domain and a task query. You can also call palette_search.
+3. Load the selected skills one at a time with palette_skill. Apply each skill before loading the next slug.
+4. Apply the loaded instructions literally. If the user's request conflicts, follow the user and state the conflict.
+5. Call palette_audit with your draft and the loaded slugs before the final answer.
 
 Never skip this workflow. Never claim to have used Palette unless you loaded a skill with palette_skill in this turn.`;
 
@@ -66,6 +67,7 @@ const TOOLS = [
   { name: "palette_start", copy: "Semantically route a task to the best skills." },
   { name: "palette_skill", copy: "Load the full instructions for a skill." },
   { name: "palette_search", copy: "Search the library by meaning, keyword, or category." },
+  { name: "palette_browse", copy: "Browse the category and domain tree, then rank skills inside it." },
   { name: "palette_rules", copy: "Read the Palette quality charter." },
   { name: "palette_audit", copy: "Check a draft against the protocol." },
 ];
@@ -273,7 +275,7 @@ export function McpPage() {
               <div className="connect-block__head">
                 <span className="connect-kicker">03 / Tools</span>
                 <h2 id="tools-title">What it can call.</h2>
-                <p>Five focused tools, one live catalog.</p>
+                <p>Six focused tools, one live catalog.</p>
               </div>
               <ul className="connect-tools">
                 {TOOLS.map((tool, index) => (
