@@ -62,7 +62,7 @@ A `GET` to the server URL returns the live health payload, including the current
 | `palette_search` | Search the full library by keyword or category. |
 | `palette_browse` | Browse the category and domain tree, then rank matching skills inside it. |
 | `palette_rules` | Read the Palette quality charter and operating protocol. |
-| `palette_audit` | Check a draft against the completed run plan before delivery. |
+| `palette_audit` | Check a draft, loaded skills, and application notes against the completed run plan. |
 
 Resources: `palette://charter` and `palette://catalog`.
 
@@ -110,9 +110,9 @@ npx supabase functions deploy mcp --remote=oyoxonpupwdugnuxytyl --no-verify-jwt 
 - `gate` — the next tool call and remaining steps.
 - `policy` — the rule that every planned skill must be loaded in order.
 
-`palette_skill` validates the slug against the run plan, rejects out-of-order loads, and records each step. `palette_audit` fails while any planned step is missing. If routing confidence is low, `palette_start` returns `NEEDS_ROUTING` instead of guessing; the agent must call `palette_browse` or ask a clarifying question and then start a new run.
+`palette_skill` validates the slug against the run plan, rejects out-of-order loads, and records each step. `palette_audit` fails while any planned step is missing, or while any loaded skill has no application note grounded in that skill's instructions. If routing confidence is low, `palette_start` returns `NEEDS_ROUTING` instead of guessing; the agent must call `palette_browse` or ask a clarifying question and then start a new run. Multi-intent tasks can add an integration step from a second discipline when both scores clear the policy threshold.
 
-The migration is [`supabase/migrations/20270101070000_palette_orchestration.sql`](supabase/migrations/20270101070000_palette_orchestration.sql).
+The migration is [`supabase/migrations/20270101070000_palette_orchestration.sql`](supabase/migrations/20270101070000_palette_orchestration.sql). Expired runs are deleted during new run creation.
 
 For a few new rows, call the backfill function:
 
@@ -140,6 +140,24 @@ Copy the rule into `CLAUDE.md`, `AGENTS.md`, or a Cursor rule. For Claude Code, 
 - `Stop` blocks the final answer until the full plan is loaded and `palette_audit` passes.
 
 The same install pack is served at `/palette-guard/README.md` on the site. Cursor, Codex, and other MCP clients can use the project rule but cannot be hard-gated through MCP alone.
+
+## Canonical catalog
+
+Duplicate skill names are collapsed to one canonical row before routing. The longest content wins, and the remaining slugs are stored in `palette_skill_aliases`. Legacy slugs still resolve through `palette_skill`. The live catalog therefore contains one canonical skill per name instead of duplicate imports.
+
+- Migration: [`supabase/migrations/20270101080000_palette_canonical_skills.sql`](supabase/migrations/20270101080000_palette_canonical_skills.sql)
+- Helper: `public.canonicalize_palette_skills()`
+
+## Routing evaluation
+
+Run the labeled routing suite against the live endpoint:
+
+```bash
+cd mcp
+EVAL_VERBOSE=1 node scripts/eval-routing.mjs
+```
+
+It reports top-1 category accuracy, plan coverage, multi-intent coverage, and intent detection accuracy. The default thresholds guard the live endpoint in CI.
 
 ## Funnel logging
 

@@ -168,20 +168,20 @@ const INTENT_CATEGORY: Record<Intent, string | null> = {
 };
 
 const INTENT_PATTERNS: Record<Exclude<Intent, "general">, RegExp> = {
-  design: /\b(design|ui|ux|landing|brand|logo|layout|typography|poster|website|web page|visual|interface|figma|css)\b/i,
-  code: /\b(code|program|function|api|bug|debug|react|typescript|javascript|python|node|sql|database|backend|frontend|app|implement|refactor)\b/i,
-  writing: /\b(write|copy|article|email|blog|script|copywriting|newsletter|story|edit|proofread|caption|content)\b/i,
-  motion: /\b(video|motion|animation|reel|subtitle|b-roll|film|sound|audio)\b/i,
-  research: /\b(research|analyze|analysis|report|market|competitor|study|synthesis|survey)\b/i,
-  security: /\b(security|vulnerability|exploit|threat|pentest|owasp|injection|xss|csrf|malware|encrypt)\b/i,
-  workflow: /\b(workflow|plan|launch|strategy|automation|process|checklist|roadmap|operations|productivity)\b/i,
+  security: /\b(security|secure|vulnerability|exploit|threat|pentest|owasp|injection|xss|csrf|malware|encrypt)\b/i,
+  design: /\b(design|ui|ux|landing|brand|logo|layout|typography|poster|website|web page|page|pricing|hero|visual|interface|figma|css)\b/i,
+  motion: /\b(video|motion|animate|animation|reel|subtitle|b-roll|film|sound|audio)\b/i,
+  writing: /\b(write|writing|copy|article|email|blog|script|copywriting|newsletter|story|edit|proofread|caption|content|draft|essay|post|posts|social|transcript|documentation)\b/i,
+  research: /\b(research|analyze|analysis|report|market|competitor|study|synthesis|synthesize|interview|interviews|transcript|transcripts|survey)\b/i,
+  code: /\b(code|program|function|api|bug|debug|react|typescript|javascript|python|node|sql|database|postgres|query|queries|backend|frontend|app|application|auth|authentication|next\.js|implement|refactor|build|ship|service|pipeline)\b/i,
+  workflow: /\b(workflow|plan|launch|strategy|automation|process|checklist|roadmap|operations|productivity|go-to-market|gtm|qualification)\b/i,
 };
 
 type PlanStep = {
   step: number;
   slug: string;
   name: string;
-  role: "primary" | "support";
+  role: "primary" | "support" | "integration";
   required: boolean;
   category: string;
   domain: string;
@@ -209,11 +209,14 @@ type PaletteRun = {
 const RUN_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function detectIntents(task: string): Array<Exclude<Intent, "general">> {
+  return (Object.keys(INTENT_PATTERNS) as Array<Exclude<Intent, "general">>).filter((intent) =>
+    INTENT_PATTERNS[intent].test(task),
+  );
+}
+
 function inferIntent(task: string): Intent {
-  for (const intent of Object.keys(INTENT_PATTERNS) as Array<Exclude<Intent, "general">>) {
-    if (INTENT_PATTERNS[intent].test(task)) return intent;
-  }
-  return "general";
+  return detectIntents(task)[0] ?? "general";
 }
 
 function normalizeSlug(value: string) {
@@ -251,7 +254,7 @@ const CHARTER = {
     "Do not pick a skill at random from the catalog. If palette_start returns NEEDS_ROUTING, call palette_browse or ask one clarifying question.",
     "Apply the loaded skill's instructions literally; do not silently replace them with generic habits.",
     "Use palette_search or palette_browse only to refine a route, then start a new run.",
-    "Call palette_audit with the same run_id before the final response. Missing planned skills fail the audit.",
+    "Call palette_audit with the same run_id, your draft, and one application note per loaded skill. Missing skills or unevidenced application notes fail the audit.",
   ],
   qualityBar: [
     "Look longer: notice the real problem before offering the first obvious answer.",
@@ -277,7 +280,7 @@ WORKFLOW:
 2. If palette_start returns NEEDS_ROUTING, do not choose a skill at random. Call palette_browse to inspect the category tree, or ask one clarifying question, then call palette_start again with the category/domain or a sharper task description.
 3. Load each planned skill one at a time with palette_skill and the same run_id. The server rejects out-of-order loads. Apply the current skill before requesting the next one.
 4. Apply the loaded instructions literally. If a skill conflicts with an explicit user request, follow the user and state the conflict.
-5. Before final delivery, call palette_audit with the same run_id and your draft. The audit fails if any planned skill is missing.
+5. Before final delivery, call palette_audit with the same run_id, your draft, and one application note per loaded skill. The audit fails if any planned skill is missing or an application note does not reference the skill's instructions.
 6. Never claim to have used Palette unless you actually loaded every planned skill with palette_skill in this turn.`;
 
 const METADATA_COLUMNS =
@@ -335,18 +338,32 @@ async function getCatalog(force = false): Promise<SkillMeta[]> {
   return skills;
 }
 
-async function getSkill(slug: string): Promise<{ skill: SkillMeta; content: string } | null> {
-  const clean = slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
-  if (!clean) return null;
+async function fetchSkillRow(slug: string): Promise<Record<string, unknown> | null> {
   const { data, error } = await supabase
     .from("palette_skills")
     .select("*")
-    .eq("slug", clean)
+    .eq("slug", slug)
     .eq("published", true)
     .maybeSingle();
   if (error) throw new Error(`Palette skill query failed: ${error.message}`);
-  if (!data) return null;
-  const row = data as Record<string, unknown>;
+  return (data as Record<string, unknown> | null) ?? null;
+}
+
+async function getSkill(slug: string): Promise<{ skill: SkillMeta; content: string } | null> {
+  const clean = normalizeSlug(slug);
+  if (!clean) return null;
+  let row = await fetchSkillRow(clean);
+  if (!row) {
+    const { data: alias, error: aliasError } = await supabase
+      .from("palette_skill_aliases")
+      .select("canonical_slug")
+      .eq("alias_slug", clean)
+      .maybeSingle();
+    if (aliasError) throw new Error(`Palette alias query failed: ${aliasError.message}`);
+    if (!alias) return null;
+    row = await fetchSkillRow(String(alias.canonical_slug));
+  }
+  if (!row) return null;
   const skill = normalizeMeta(row);
   const content = typeof row.content === "string" ? row.content : "";
   return { skill, content: content || [skill.name, "", skill.description || skill.summary].join("\n") };
@@ -359,6 +376,28 @@ const tokenize = (text: string) =>
     .replace(/[^a-z0-9\s-]/g, " ")
     .split(/[\s-]+/)
     .filter((token) => token.length > 1 && !STOPWORDS.has(token));
+
+function extractSkillChecklist(content: string) {
+  const lines = content
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length >= 20 && line.length <= 280);
+  const listLines = lines.filter((line) => /^([-*]|\d+[.)])\s+/.test(line));
+  const ruleLines = lines.filter((line) =>
+    /\b(must|never|always|avoid|require|rule|checklist)\b/i.test(line),
+  );
+  return [...new Set([...ruleLines, ...listLines])].slice(0, 6);
+}
+
+function sharedTokenCount(a: string, b: string) {
+  const left = new Set(tokenize(a));
+  const right = new Set(tokenize(b));
+  let count = 0;
+  for (const token of left) {
+    if (right.has(token)) count += 1;
+  }
+  return count;
+}
 
 let embeddingSession: {
   run(
@@ -537,12 +576,16 @@ async function recommendSkills(
   category?: string,
   domain?: string,
 ) {
-  const inferredIntent = intent === "general" ? inferIntent(task) : intent;
+  const detectedIntents = intent === "general" ? detectIntents(task) : [intent];
+  const multiIntent = intent === "general" && detectedIntents.length > 1;
+  const inferredIntent: Intent =
+    intent === "general" ? (detectedIntents[0] ?? "general") : intent;
   const catalog = await getCatalog();
   const knownCategories = new Set(catalog.map((skill) => skill.category.toLowerCase()));
   const knownDomains = new Set(catalog.map((skill) => skill.domain.toLowerCase()));
 
-  let categoryFilter = normalizeCategory(category) || INTENT_CATEGORY[inferredIntent] || "";
+  let categoryFilter =
+    normalizeCategory(category) || (multiIntent ? "" : INTENT_CATEGORY[inferredIntent] || "");
   let domainFilter = normalizeDomain(domain);
 
   if (categoryFilter && !knownCategories.has(categoryFilter)) {
@@ -557,16 +600,25 @@ async function recommendSkills(
 
   const tokens = tokenize(task);
   const phrase = task.trim().toLowerCase();
-  const semantic = await semanticSkills(
+  const intentCategorySet = new Set(
+    detectedIntents
+      .map((detected) => INTENT_CATEGORY[detected])
+      .filter((value): value is string => Boolean(value)),
+  );
+  const semanticAll = await semanticSkills(
     task,
     40,
     categoryFilter || undefined,
     domainFilter || undefined,
   );
+  const semantic = multiIntent
+    ? semanticAll.filter((skill) => intentCategorySet.has(skill.category.toLowerCase()))
+    : semanticAll;
   const allowed = catalog.filter(
     (skill) =>
       (!categoryFilter || skill.category.toLowerCase() === categoryFilter) &&
-      (!domainFilter || skill.domain.toLowerCase() === domainFilter),
+      (!domainFilter || skill.domain.toLowerCase() === domainFilter) &&
+      (!multiIntent || intentCategorySet.has(skill.category.toLowerCase())),
   );
   const semanticBySlug = new Map(semantic.map((skill) => [skill.slug, skill.similarity ?? 0]));
   let pool = semantic;
@@ -586,11 +638,37 @@ async function recommendSkills(
 
   let ranked = dedupeByName(rankCandidates(pool, semanticBySlug, tokens, phrase, inferredIntent));
   const primary = ranked[0];
+  const maxResults = Math.max(1, Math.min(limit, 5));
   if (!categoryFilter && primary) {
     const primaryCategory = primary.category.toLowerCase();
-    ranked = ranked.filter((skill) => skill.category.toLowerCase() === primaryCategory);
+    if (multiIntent) {
+      const sameCategory = ranked.filter((skill) => skill.category.toLowerCase() === primaryCategory);
+      const crossCategory = ranked.filter(
+        (skill) =>
+          skill.category.toLowerCase() !== primaryCategory &&
+          (skill.similarity ?? 0) >= 0.58 &&
+          skill.matchedTerms.length >= 1,
+      );
+      const chosen = sameCategory.slice(
+        0,
+        Math.max(1, maxResults - (crossCategory.length > 0 ? 1 : 0)),
+      );
+      if (crossCategory.length > 0 && chosen.length < maxResults) chosen.push(crossCategory[0]);
+      ranked = chosen;
+    } else {
+      ranked = ranked.filter((skill) => skill.category.toLowerCase() === primaryCategory);
+    }
   }
-  const results = ranked.slice(0, Math.max(1, Math.min(limit, 5)));
+  let results = ranked.slice(0, maxResults);
+  if (multiIntent) {
+    const primaryCategory = INTENT_CATEGORY[detectedIntents[0]];
+    if (primaryCategory) {
+      results = [
+        ...results.filter((skill) => skill.category.toLowerCase() === primaryCategory),
+        ...results.filter((skill) => skill.category.toLowerCase() !== primaryCategory),
+      ].slice(0, maxResults);
+    }
+  }
   const top = results[0];
   const topSimilarity = top?.similarity ?? 0;
   const topKeywordMatches = top?.matchedTerms.length ?? 0;
@@ -611,6 +689,8 @@ async function recommendSkills(
     confidence,
     strategy: semantic.length ? "semantic+keyword" : "keyword",
     inferredIntent,
+    detectedIntents,
+    multiIntent,
     category: categoryFilter || null,
     domain: domainFilter || null,
   };
@@ -886,6 +966,8 @@ function buildRunProgress(run: PaletteRun) {
       name: step.name,
       role: step.role,
       required: step.required,
+      category: step.category,
+      domain: step.domain,
       status: loaded.has(step.slug) ? "loaded" : "pending",
     })),
     loaded_steps: run.loaded_steps.length,
@@ -901,6 +983,10 @@ function buildRunProgress(run: PaletteRun) {
               run_id: run.id,
               draft: "<your complete draft>",
               loaded_skills: steps.map((step) => step.slug),
+              applications: steps.map((step) => ({
+                slug: step.slug,
+                applied: "<how this skill changed the draft>",
+              })),
             },
           },
     },
@@ -915,6 +1001,13 @@ async function createRun(input: {
   plan: PlanStep[];
 }): Promise<PaletteRun | null> {
   if (!adminSupabase) return null;
+  void adminSupabase
+    .from("palette_runs")
+    .delete()
+    .lt("expires_at", new Date().toISOString())
+    .then(({ error }) => {
+      if (error) console.error("Palette run cleanup failed:", error.message);
+    });
   const { data, error } = await adminSupabase
     .from("palette_runs")
     .insert({
@@ -1070,7 +1163,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
     user_agent: context.userAgent?.slice(0, 200) ?? null,
   };
   const server = new McpServer(
-    { name: "palette-mcp", version: "1.3.0" },
+    { name: "palette-mcp", version: "1.4.0" },
     { instructions: SERVER_INSTRUCTIONS },
   );
 
@@ -1113,11 +1206,17 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         domain,
       );
       const resolvedIntent = ranked.inferredIntent;
+      const primaryCategory = ranked.results[0]?.category.toLowerCase() ?? "";
       const plan: PlanStep[] = ranked.results.map((skill, index) => ({
         step: index + 1,
         slug: skill.slug,
         name: skill.name,
-        role: index === 0 ? "primary" : "support",
+        role:
+          index === 0
+            ? "primary"
+            : skill.category.toLowerCase() === primaryCategory
+              ? "support"
+              : "integration",
         required: true,
         category: skill.category,
         domain: skill.domain,
@@ -1149,6 +1248,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
             catalog_size: catalogSize,
             category: ranked.category,
             domain: ranked.domain,
+            intents: ranked.detectedIntents,
           },
           directive:
             "Do not pick a skill at random. Ask one clarifying question or call palette_browse with a category/domain, then call palette_start again with that category/domain or a sharper task.",
@@ -1213,10 +1313,12 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           catalog_size: catalogSize,
           category: ranked.category,
           domain: ranked.domain,
+          intents: ranked.detectedIntents,
         },
         policy: {
           name: "palette-plan-v1",
           enforce_sequence: true,
+          multi_intent: ranked.multiIntent,
           required_skills: plan.length,
           rule: "Load every planned skill in order with palette_skill and this run_id. palette_audit will fail while any step is missing.",
         },
@@ -1228,7 +1330,12 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         recommended_skills: ranked.results.map((skill, index) => ({
           ...compactSkill(skill),
           step: index + 1,
-          role: index === 0 ? "primary" : "support",
+          role:
+            index === 0
+              ? "primary"
+              : skill.category.toLowerCase() === primaryCategory
+                ? "support"
+                : "integration",
           score: Math.round(skill.score * 100) / 100,
           why: skill.why,
         })),
@@ -1287,6 +1394,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         document.content.length > max_chars
           ? `${document.content.slice(0, max_chars)}\n\n[Content truncated at ${max_chars} characters.]`
           : document.content;
+      const checklist = extractSkillChecklist(document.content);
       logEvent({
         tool: "palette_skill",
         slugs: [document.skill.slug],
@@ -1298,6 +1406,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           skill: compactSkill(document.skill),
           backend: "supabase",
           instructions: content,
+          checklist,
           warning:
             "No run_id was supplied, so this load is not part of a Palette run plan. Call palette_start, then reload with its run_id to satisfy the audit.",
           application_contract: {
@@ -1312,6 +1421,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         skill: compactSkill(document.skill),
         backend: "supabase",
         instructions: content,
+        checklist,
         run_id: activeRun.id,
         status: loadedStep ? "STEP_LOADED" : "STEP_ALREADY_LOADED",
         ...progress,
@@ -1321,7 +1431,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         },
         next_step:
           progress.gate.status === "ready_for_audit"
-            ? "All planned skills are loaded. Apply them, then call palette_audit with this run_id and your draft."
+            ? "All planned skills are loaded. Apply them, then call palette_audit with this run_id, your draft, and one application note per skill."
             : `Next, call palette_skill for run_id ${activeRun.id} and slug '${progress.gate.next_step?.slug}'. Apply the current skill first.`,
       });
     },
@@ -1438,7 +1548,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
     {
       title: "Audit Palette protocol compliance",
       description:
-        "REQUIRED before final delivery. Supply the run_id from palette_start and your draft. The audit fails if any planned skill is missing or loaded out of order.",
+        "REQUIRED before final delivery. Supply the run_id, your draft, and one application note per loaded skill. The audit fails if any planned skill is missing, loaded out of order, or not evidenced in the work.",
       inputSchema: {
         draft: z.string().min(1).max(8000).describe("The planned final response or a detailed summary of it."),
         run_id: z
@@ -1451,9 +1561,19 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           .max(12)
           .optional()
           .describe("Skill slugs loaded with palette_skill."),
+        applications: z
+          .array(
+            z.object({
+              slug: z.string().min(2).max(200),
+              applied: z.string().min(10).max(2000),
+            }),
+          )
+          .max(12)
+          .optional()
+          .describe("One note per loaded skill explaining how its instructions changed the draft."),
       },
     },
-    async ({ draft, run_id, loaded_skills = [] }) => {
+    async ({ draft, run_id, loaded_skills = [], applications = [] }) => {
       const critical: string[] = [];
       const qualityWarnings: string[] = [];
       let run: PaletteRun | null = null;
@@ -1488,6 +1608,42 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
 
       if (effectiveLoaded.length === 0 && !critical.some((issue) => issue.includes("No planned skill"))) {
         critical.push("No loaded skill slug was supplied. Load a skill with palette_skill before delivery.");
+      }
+      const applicationBySlug = new Map<string, string>();
+      for (const item of applications) {
+        const key = normalizeSlug(item.slug);
+        if (key) applicationBySlug.set(key, item.applied.trim());
+      }
+      const applicationChecks: Array<{ slug: string; status: string; overlap?: number }> = [];
+      for (const slug of effectiveLoaded) {
+        const note = applicationBySlug.get(slug) ?? "";
+        if (!note) {
+          critical.push(
+            `Missing application note for '${slug}'. In palette_audit, state how that skill's instructions changed the draft.`,
+          );
+          applicationChecks.push({ slug, status: "missing" });
+          continue;
+        }
+        if (note.length < 20) {
+          critical.push(`Application note for '${slug}' is too short to verify.`);
+          applicationChecks.push({ slug, status: "too-short" });
+          continue;
+        }
+        const document = await getSkill(slug);
+        if (!document) {
+          critical.push(`Could not load the instructions for '${slug}' during the audit.`);
+          applicationChecks.push({ slug, status: "skill-unavailable" });
+          continue;
+        }
+        const overlap = sharedTokenCount(note, document.content);
+        if (overlap < 2) {
+          critical.push(
+            `Application note for '${slug}' does not reference a concrete instruction from that skill. Quote or paraphrase the rule you applied.`,
+          );
+          applicationChecks.push({ slug, status: "weak-evidence", overlap });
+        } else {
+          applicationChecks.push({ slug, status: "evidenced", overlap });
+        }
       }
       if (draft.trim().length < 40) {
         critical.push("Draft is empty or too short to verify.");
@@ -1544,6 +1700,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         loaded_skills: effectiveLoaded,
         critical_issues: critical,
         quality_warnings: qualityWarnings,
+        applications: applicationChecks,
         ...(run ? { plan_progress: buildRunProgress(run) } : {}),
         audit_questions: CHARTER.auditQuestions,
         next_action: passed
@@ -1700,7 +1857,7 @@ Deno.serve(async (request) => {
     return jsonResponse(
       {
         name: "palette-mcp",
-        version: "1.3.0",
+        version: "1.4.0",
         transport: "streamable-http",
         backend: "supabase",
         semantic_search: true,

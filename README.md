@@ -4,7 +4,7 @@
 
 [![Live site](https://img.shields.io/badge/live-palette--skills.pages.dev-e24a2a?style=for-the-badge)](https://palette-skills.pages.dev)
 [![Remote MCP](https://img.shields.io/badge/MCP-palette--skills.pages.dev%2Fapi%2Fmcp-24231f?style=for-the-badge)](https://palette-skills.pages.dev/api/mcp)
-[![Skills](https://img.shields.io/badge/catalog-4%2C900%2B%20skills-4f7c51?style=for-the-badge)](https://palette-skills.pages.dev/skills)
+[![Skills](https://img.shields.io/badge/catalog-4%2C100%2B%20unique%20skills-4f7c51?style=for-the-badge)](https://palette-skills.pages.dev/skills)
 
 Every model can generate something. Palette makes it generate the right thing.
 
@@ -17,8 +17,9 @@ Under the hood, Palette combines a live semantic skill catalog, hierarchical cat
 A large skill catalog is only useful if an agent finds the right skill and actually uses it. Palette solves both problems.
 
 - **Routing** — semantic search, intent inference, and a category/domain hierarchy turn a task into a short, relevant skill plan.
-- **Orchestration** — `palette_start` creates a run with a `run_id` and an ordered plan. `palette_skill` validates the next step and records it. There is no silent browsing through 4,900 skills.
-- **Verification** — `palette_audit` refuses to pass while a planned skill is missing, so the protocol is checked by the server rather than left to the model's discretion.
+- **Orchestration** — `palette_start` creates a run with a `run_id` and an ordered plan. `palette_skill` validates the next step and records it. There is no silent browsing through thousands of near-duplicate entries.
+- **Multi-discipline routing** — when a task spans two areas, the plan can add an integration step from a second category without losing the primary route.
+- **Verification** — `palette_audit` refuses to pass while a planned skill is missing or an application note cannot be tied back to the skill's instructions, so the protocol is checked by the server rather than left to the model's discretion.
 - **Guardrails** — the Claude Code hook blocks other tools until the plan is loaded and blocks the final reply until the audit passes.
 - **Low-confidence handling** — when the route is unclear, Palette returns `NEEDS_ROUTING` instead of guessing. The agent must browse the hierarchy or ask a clarifying question first.
 
@@ -55,7 +56,7 @@ The hosted MCP server is the control plane: it owns the skill catalog, semantic 
 | --- | --- |
 | Website | https://palette-skills.pages.dev |
 | Remote MCP | `https://palette-skills.pages.dev/api/mcp` |
-| Convex mirror | https://warmhearted-cuttlefish-576.convex.site |
+| Legacy Convex host | https://warmhearted-cuttlefish-576.convex.site (redirects to the primary site) |
 
 The MCP endpoint is public and requires no local installation or API key.
 
@@ -165,13 +166,13 @@ npm run preview   # serve the production build
 }
 ```
 
-The server rejects out-of-order loads, records each committed skill in `palette_runs`, and returns the next gate on every response. `palette_audit` only passes when every required step has been loaded for that run.
+The server rejects out-of-order loads, records each committed skill in `palette_runs`, and returns the next gate on every response. `palette_audit` only passes when every required step has been loaded and each loaded skill has an application note grounded in that skill's instructions.
 
 If the task is too vague to route safely, `palette_start` returns `NEEDS_ROUTING`. The agent must call `palette_browse` or ask one clarifying question, then start a new run with a category, domain, or sharper description.
 
 ## Skill catalog
 
-The live catalog currently contains **4,900+ skills** across seven top-level categories:
+The live catalog currently contains **4,100+ canonical skills** across seven top-level categories. Duplicate imports are resolved to one canonical slug, with legacy slugs retained as aliases:
 
 | Category | Domains |
 | --- | --- |
@@ -227,11 +228,11 @@ npx supabase functions deploy mcp --remote=oyoxonpupwdugnuxytyl --no-verify-jwt 
 
 The function requires `PALATE_SUPABASE_URL`, `PALATE_SUPABASE_ANON_KEY`, `PALATE_SUPABASE_SERVICE_ROLE_KEY`, and `PALETTE_PROXY_SECRET` in its environment. Secrets stay outside the repository.
 
-### Convex static mirror
+### Legacy Convex redirect
 
 ```bash
 npm run build
-npx @convex-dev/static-hosting upload --prod
+npx @convex-dev/static-hosting upload --dist ./convex-dist --prod
 ```
 
 ## Repository layout
@@ -246,6 +247,7 @@ functions/                    Cloudflare Pages Functions and middleware
 mcp/                          Hosted MCP source, migrations, docs, security review
 sdk/                          Palette-first SDK
 convex/                       Convex static-hosting deployment config
+convex-dist/                  Redirect-only fallback for the legacy Convex host
 ```
 
 Core implementation files:
@@ -253,6 +255,8 @@ Core implementation files:
 - [`mcp/supabase/functions/mcp/index.ts`](mcp/supabase/functions/mcp/index.ts) — MCP server, routing, orchestration, audit, and run state.
 - [`mcp/supabase/migrations/20270101060000_palette_browse.sql`](mcp/supabase/migrations/20270101060000_palette_browse.sql) — domain-filtered semantic search.
 - [`mcp/supabase/migrations/20270101070000_palette_orchestration.sql`](mcp/supabase/migrations/20270101070000_palette_orchestration.sql) — `palette_runs` state table.
+- [`mcp/supabase/migrations/20270101080000_palette_canonical_skills.sql`](mcp/supabase/migrations/20270101080000_palette_canonical_skills.sql) — duplicate resolution and alias table.
+- [`mcp/scripts/eval-routing.mjs`](mcp/scripts/eval-routing.mjs) — reproducible routing evaluation harness.
 - [`sdk/src/index.js`](sdk/src/index.js) — SDK lifecycle.
 - [`mcp/client/palette-hook.mjs`](mcp/client/palette-hook.mjs) — Claude Code guard.
 
@@ -261,10 +265,11 @@ Core implementation files:
 ```bash
 npm run build
 cd mcp && npm run smoke:remote
+cd mcp && node scripts/eval-routing.mjs
 cd sdk && node test/smoke.mjs
 ```
 
-The remote smoke test exercises routing, sequential skill loading, the out-of-order rejection guard, category browsing, and the audit gate against the live endpoint.
+The remote smoke test exercises routing, sequential skill loading, the out-of-order rejection guard, category browsing, and the audit gate against the live endpoint. The routing evaluation scores top-1 category accuracy, plan coverage, multi-intent coverage, and intent detection across a labeled task set.
 
 ## Contributing
 

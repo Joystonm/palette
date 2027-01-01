@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Palette MCP — dynamic skill routing and taste enforcement for AI agents.",
+  "description": "Palette MCP \u00e2\u20ac\u201d dynamic skill routing and taste enforcement for AI agents.",
   "bin": {
     "palate-mcp": "dist/index.js"
   },
@@ -12,7 +12,8 @@
     "start": "node dist/index.js",
     "snapshot": "node scripts/snapshot-local.mjs",
     "sync:supabase": "node scripts/sync-supabase.mjs",
-    "smoke:remote": "node scripts/remote-smoke-test.mjs"
+    "smoke:remote": "node scripts/remote-smoke-test.mjs",
+    "catalog:export": "node scripts/export-site-catalog.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",

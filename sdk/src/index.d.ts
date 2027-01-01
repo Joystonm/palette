@@ -38,7 +38,7 @@ export interface PalettePrepared {
   task: string;
   intent: PaletteIntent;
   runId: string;
-  plan: Array<{ step: number; slug: string; name: string; role: string }>;
+  plan: Array<{ step: number; slug: string; name: string; role: string; category?: string; domain?: string }>;
   confidence: string | null;
   strategy: string | null;
   recommendation: Record<string, unknown>;
@@ -47,10 +47,17 @@ export interface PalettePrepared {
   systemPrompt: string;
 }
 
+export interface PaletteApplication {
+  slug: string;
+  applied: string;
+}
+
 export interface PaletteAudit {
   passed: boolean;
   status: string;
   critical_issues: string[];
+  quality_warnings?: string[];
+  applications?: Array<{ slug: string; status: string; overlap?: number }>;
   [key: string]: unknown;
 }
 
@@ -65,6 +72,9 @@ export interface PaletteRunOptions extends PalettePrepareOptions {
   system?: string;
   history?: Array<{ role: string; content: string }>;
   throwOnAuditFailure?: boolean;
+  applications?:
+    | PaletteApplication[]
+    | ((context: { result: unknown; prepared: PalettePrepared; draft: string }) => PaletteApplication[]);
 }
 
 export interface PaletteRunResult {
@@ -92,7 +102,12 @@ export class Palette {
     query: string,
     options?: { category?: string; limit?: number },
   ): Promise<Record<string, unknown>>;
-  audit(draft: string, loadedSkills: string[], runId?: string): Promise<PaletteAudit>;
+  audit(
+    draft: string,
+    loadedSkills: string[],
+    runId?: string,
+    applications?: PaletteApplication[],
+  ): Promise<PaletteAudit>;
   prepare(task: string, options?: PalettePrepareOptions): Promise<PalettePrepared>;
   buildSystemPrompt(input: {
     recommendation: Record<string, unknown>;

@@ -116,6 +116,22 @@ if (event === "UserPromptSubmit") {
     },
   });
 } else if (event === "PreToolUse") {
+  if (state.active && toolName.includes("palette_audit") && input.tool_input) {
+    const applications = Array.isArray(input.tool_input.applications) ? input.tool_input.applications : [];
+    const missingEvidence = state.requiredSlugs.filter(
+      (slug) => !applications.some((item) => item?.slug === slug && String(item?.applied ?? "").trim().length >= 20),
+    );
+    if (missingEvidence.length > 0) {
+      send({
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "deny",
+          permissionDecisionReason: `palette_audit needs an application note for every loaded skill. Missing: ${missingEvidence.join(", ")}.`,
+        },
+      });
+      process.exit(0);
+    }
+  }
   if (!isPaletteTool && state.active && !planComplete(state)) {
     const reason = !state.start
       ? "Palette is required. Call palette_start first, then load every planned skill with palette_skill before using other tools."

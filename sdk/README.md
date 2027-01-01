@@ -67,7 +67,12 @@ const messages = palette.buildMessages(prepared, {
 });
 
 const response = await callYourModel(messages);
-const audit = await palette.audit(response.text, prepared.loadedSlugs, prepared.runId);
+const audit = await palette.audit(
+  response.text,
+  prepared.loadedSlugs,
+  prepared.runId,
+  [{ slug: prepared.loadedSlugs[0], applied: "Describe the concrete instruction you applied." }],
+);
 ```
 
 Anthropic-style callers can pass `prepared.systemPrompt` as `system` and send the user task as the message. OpenAI-style callers can use `palette.buildMessages(...)`.
@@ -81,7 +86,7 @@ Anthropic-style callers can pass `prepared.systemPrompt` as `system` and send th
 | `start(task, options)` | Call `palette_start` directly. |
 | `loadSkill(slug, options)` | Call `palette_skill` directly. |
 | `search(query, options)` | Call `palette_search` directly. |
-| `audit(draft, loadedSlugs, runId)` | Call `palette_audit` directly with the run plan. |
+| `audit(draft, loadedSlugs, runId, applications)` | Call `palette_audit` directly with the run plan and application evidence. |
 | `buildMessages(prepared, options)` | Build OpenAI-style messages with the Palette skills in the system prompt. |
 | `close()` | Close the MCP connection. |
 
@@ -97,4 +102,5 @@ node bin/palette-sdk.mjs prepare "Write a product launch email"
 - Override it with `new Palette({ endpoint: "..." })`.
 - The SDK requires a Palette skill to load unless `requireSkill: false` is passed.
 - If `palette_start` returns `NEEDS_ROUTING`, `prepare()` throws instead of guessing. Pass `category`/`domain` or use `palette_browse` first.
+- `run()` extracts application evidence from the draft for each loaded skill. Pass `applications` as an array or callback to control that evidence explicitly.
 - `run()` throws by default when `palette_audit` fails; set `throwOnAuditFailure: false` to inspect the audit result instead.

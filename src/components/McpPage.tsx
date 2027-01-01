@@ -19,7 +19,7 @@ Before producing any design, code, writing, research, planning, critique, or edi
 2. If palette_start returns NEEDS_ROUTING, do not choose a skill at random. Call palette_browse to select a category/domain or ask one clarifying question, then start again.
 3. Load every planned skill in order with palette_skill using the run_id. Apply each skill before loading the next slug.
 4. Apply the loaded instructions literally. If the user's request conflicts, follow the user and state the conflict.
-5. Call palette_audit with the same run_id and your draft before the final answer.
+5. Call palette_audit with the same run_id, your draft, and one application note per loaded skill before the final answer.
 
 Never skip this workflow. Never claim to have used Palette unless you loaded every planned skill with palette_skill in this turn.`;
 
@@ -69,7 +69,7 @@ const TOOLS = [
   { name: "palette_search", copy: "Search the library by meaning, keyword, or category." },
   { name: "palette_browse", copy: "Browse the category and domain tree, then rank skills inside it." },
   { name: "palette_rules", copy: "Read the Palette quality charter." },
-  { name: "palette_audit", copy: "Verify the full run plan before delivery." },
+  { name: "palette_audit", copy: "Verify the run plan and applied skill evidence before delivery." },
 ];
 
 export function McpPage() {
@@ -342,7 +342,7 @@ export function McpPage() {
               </p>
               <div className="connect-live__meta">
                 <span>
-                  <strong>{skillCount ? skillCount.toLocaleString() : "4,929"}</strong> skills live
+                  <strong>{skillCount ? skillCount.toLocaleString() : "4,118"}</strong> skills live
                 </span>
                 <span>Cache window: 60s</span>
               </div>

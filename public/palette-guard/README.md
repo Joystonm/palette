@@ -4,7 +4,7 @@ This hook pack makes Palette mandatory inside Claude Code:
 
 - A new prompt requires `palette_start` and every planned `palette_skill` load before other tools are allowed.
 - Skills must be loaded in the order returned by the run plan.
-- The final answer requires `palette_audit` with a passing result for the same `run_id`.
+- The final answer requires `palette_audit` with a passing result for the same `run_id`, including one application note per loaded skill.
 - A lightweight reminder is injected on every prompt.
 
 ## Install

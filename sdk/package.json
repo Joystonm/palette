@@ -1,7 +1,7 @@
 {
   "name": "palette-skill-sdk",
-  "version": "0.1.0",
-  "description": "Palette-first SDK. Preloads Palette skills into any model call and audits the result.",
+  "version": "0.2.0",
+  "description": "Palette-first SDK. Routes tasks to skills, enforces ordered loading, and audits the result.",
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
@@ -14,8 +14,33 @@
   "bin": {
     "palette-sdk": "./bin/palette-sdk.mjs"
   },
+  "files": [
+    "src",
+    "bin",
+    "README.md"
+  ],
   "scripts": {
     "smoke": "node test/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "mcp",
+    "skills",
+    "orchestration",
+    "evaluation"
+  ],
+  "homepage": "https://palette-skills.pages.dev",
+  "bugs": {
+    "url": "https://github.com/Joystonm/palette/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Joystonm/palette.git",
+    "directory": "sdk"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1"

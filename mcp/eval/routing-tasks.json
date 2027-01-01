@@ -1,0 +1,186 @@
+[
+  {
+    "id": "sec-sqli",
+    "task": "Fix a SQL injection vulnerability in a Node API",
+    "primaryCategory": "security",
+    "expectedIntents": ["security"]
+  },
+  {
+    "id": "sec-threat-model",
+    "task": "Threat model a multi-tenant SaaS application",
+    "primaryCategory": "security",
+    "expectedIntents": ["security"]
+  },
+  {
+    "id": "sec-owasp-audit",
+    "task": "Audit an Express app for OWASP Top 10 issues",
+    "primaryCategory": "security",
+    "expectedIntents": ["security"]
+  },
+  {
+    "id": "sec-docs",
+    "task": "Write a secure deployment checklist for an API",
+    "primaryCategory": "security",
+    "expectedIntents": ["security", "writing"]
+  },
+  {
+    "id": "design-editorial",
+    "task": "Design a bold editorial landing page for a creative education platform",
+    "primaryCategory": "design",
+    "expectedIntents": ["design"]
+  },
+  {
+    "id": "design-type",
+    "task": "Create a restrained typography system for a fashion brand",
+    "primaryCategory": "design",
+    "expectedIntents": ["design"]
+  },
+  {
+    "id": "design-pricing",
+    "task": "Rebuild a cluttered pricing page with clearer hierarchy",
+    "primaryCategory": "design",
+    "expectedIntents": ["design"]
+  },
+  {
+    "id": "design-mobile",
+    "task": "Design a simple mobile onboarding flow for a finance app",
+    "primaryCategory": "design",
+    "expectedIntents": ["design"]
+  },
+  {
+    "id": "code-react",
+    "task": "Build an accessible React dashboard with responsive tables",
+    "primaryCategory": "code",
+    "expectedIntents": ["code"]
+  },
+  {
+    "id": "code-python",
+    "task": "Containerize a Python API and write the deployment pipeline",
+    "primaryCategory": "code",
+    "expectedIntents": ["code"]
+  },
+  {
+    "id": "code-postgres",
+    "task": "Optimize Postgres queries for a high-traffic analytics table",
+    "primaryCategory": "code",
+    "expectedIntents": ["code"]
+  },
+  {
+    "id": "code-spring",
+    "task": "Refactor a messy Spring Boot service into clean modules",
+    "primaryCategory": "code",
+    "expectedIntents": ["code"]
+  },
+  {
+    "id": "code-auth",
+    "task": "Add passkey authentication to a Next.js application",
+    "primaryCategory": "code",
+    "expectedIntents": ["code"]
+  },
+  {
+    "id": "writing-email",
+    "task": "Write a product launch email for a developer tool",
+    "primaryCategory": "writing",
+    "expectedIntents": ["writing"]
+  },
+  {
+    "id": "writing-essay",
+    "task": "Draft a long-form essay about urban gardening",
+    "primaryCategory": "writing",
+    "expectedIntents": ["writing"]
+  },
+  {
+    "id": "writing-edit",
+    "task": "Edit a blog post so it is sharper and less wordy",
+    "primaryCategory": "writing",
+    "expectedIntents": ["writing"]
+  },
+  {
+    "id": "writing-social",
+    "task": "Create a social campaign with three launch posts",
+    "primaryCategory": "writing",
+    "expectedIntents": ["writing"]
+  },
+  {
+    "id": "video-script",
+    "task": "Create a short video script for a SaaS feature launch",
+    "primaryCategory": "video",
+    "expectedIntents": ["motion", "writing"]
+  },
+  {
+    "id": "video-logo",
+    "task": "Animate a logo reveal for a motion design studio",
+    "primaryCategory": "video",
+    "expectedIntents": ["motion"]
+  },
+  {
+    "id": "video-edit",
+    "task": "Turn a product demo recording into a polished launch video",
+    "primaryCategory": "video",
+    "expectedIntents": ["motion"]
+  },
+  {
+    "id": "research-competitors",
+    "task": "Build a competitor research brief for a fintech startup",
+    "primaryCategory": "research",
+    "expectedIntents": ["research"]
+  },
+  {
+    "id": "research-interviews",
+    "task": "Synthesize 12 customer interview transcripts into key themes",
+    "primaryCategory": "research",
+    "expectedIntents": ["research"]
+  },
+  {
+    "id": "research-market",
+    "task": "Analyze the market for AI note-taking tools",
+    "primaryCategory": "research",
+    "expectedIntents": ["research"]
+  },
+  {
+    "id": "workflow-gtm",
+    "task": "Develop a go-to-market strategy for a B2B AI product",
+    "primaryCategory": "workflow",
+    "expectedIntents": ["workflow"]
+  },
+  {
+    "id": "workflow-support",
+    "task": "Map a customer support workflow and remove bottlenecks",
+    "primaryCategory": "workflow",
+    "expectedIntents": ["workflow"]
+  },
+  {
+    "id": "workflow-automation",
+    "task": "Build a no-code automation for lead qualification",
+    "primaryCategory": "workflow",
+    "expectedIntents": ["workflow"]
+  },
+  {
+    "id": "multi-launch-page",
+    "task": "Design and ship a launch page for a new coffee subscription",
+    "primaryCategory": "design",
+    "expectedIntents": ["design", "code"],
+    "multiIntent": true
+  },
+  {
+    "id": "multi-video-copy",
+    "task": "Write the launch email and produce a short promo video",
+    "primaryCategory": "writing",
+    "expectedIntents": ["writing", "motion"],
+    "multiIntent": true
+  },
+  {
+    "id": "multi-security-docs",
+    "task": "Audit API security and write the remediation guide",
+    "primaryCategory": "security",
+    "expectedIntents": ["security", "writing"],
+    "multiIntent": true
+  },
+  {
+    "id": "multi-research-plan",
+    "task": "Research customer needs and create a launch plan",
+    "primaryCategory": "research",
+    "expectedIntents": ["research", "workflow"],
+    "multiIntent": true
+  }
+]

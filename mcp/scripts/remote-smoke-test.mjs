@@ -158,6 +158,10 @@ const audit = parse(
       draft: "A complete draft response with a clear hierarchy, one visual tension, and a concrete direction for the next step.",
       run_id: runId,
       loaded_skills: loadedDocs.map((document) => document.skill?.slug).filter(Boolean),
+      applications: loadedDocs.map((document) => ({
+        slug: document.skill?.slug,
+        applied: `Applied ${document.skill?.name}: ${String(document.instructions ?? "").replace(/\s+/g, " ").slice(0, 300)}`,
+      })),
     },
   }),
 );

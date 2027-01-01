@@ -37,6 +37,39 @@ function parseToolResult(tool, result) {
   }
 }
 
+function textTokens(text) {
+  return new Set(String(text ?? "").toLowerCase().match(/[a-z0-9]{3,}/g) ?? []);
+}
+
+function buildApplications(draft, skills) {
+  const sentences = String(draft ?? "")
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  return skills.map((skill) => {
+    const skillTokens = textTokens(skill.instructions);
+    let best = "";
+    let bestScore = 0;
+    for (const sentence of sentences) {
+      let score = 0;
+      for (const token of textTokens(sentence)) {
+        if (skillTokens.has(token)) score += 1;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = sentence;
+      }
+    }
+    return {
+      slug: skill.slug,
+      applied:
+        bestScore >= 2
+          ? `Applied ${skill.name}: ${best.slice(0, 600)}`
+          : `Draft does not yet evidence the instructions from ${skill.name}.`,
+    };
+  });
+}
+
 function buildSkillBlock(skill, index) {
   return `PALETTE SKILL ${index + 1}: ${skill.name} (${skill.slug})
 Summary: ${skill.summary || "No summary provided."}
@@ -99,11 +132,12 @@ export class Palette {
     });
   }
 
-  async audit(draft, loadedSkills, runId) {
+  async audit(draft, loadedSkills, runId, applications) {
     return this.callTool("palette_audit", {
       draft,
       ...(runId ? { run_id: runId } : {}),
       loaded_skills: loadedSkills,
+      ...(applications ? { applications } : {}),
     });
   }
 
@@ -219,7 +253,11 @@ ${loaded}`;
         : typeof result?.text === "string"
           ? result.text
           : JSON.stringify(result);
-    const audit = await this.audit(draft, prepared.loadedSlugs, prepared.runId);
+    const applications =
+      typeof options.applications === "function"
+        ? options.applications({ result, prepared, draft })
+        : options.applications ?? buildApplications(draft, prepared.skills);
+    const audit = await this.audit(draft, prepared.loadedSlugs, prepared.runId, applications);
     if (options.throwOnAuditFailure !== false && !audit.passed) {
       throw new PaletteAuditError(audit);
     }
