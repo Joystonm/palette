@@ -16,10 +16,11 @@ const ALWAYS_ON_RULE = `PALETTE PROTOCOL — ALWAYS ACTIVE
 Before producing any design, code, writing, research, planning, critique, or editing response:
 
 1. Call palette_start with a precise summary of the user's task. Keep the returned run_id and ordered skill plan.
-2. If palette_start returns NEEDS_ROUTING, do not choose a skill at random. Call palette_browse to select a category/domain or ask one clarifying question, then start again.
-3. Load every planned skill in order with palette_skill using the run_id. Apply each skill before loading the next slug.
+2. If palette_start returns NEEDS_ROUTING or a poor fit, call palette_reroute with the same run_id and a sharper task, category, or candidate plan instead of starting over.
+3. Load every planned skill in order with palette_skill using the run_id. For long skills, use the returned sections index and load one section at a time. Apply each skill before loading the next slug.
 4. Apply the loaded instructions literally. If the user's request conflicts, follow the user and state the conflict.
-5. Call palette_audit with the same run_id, your draft, and one application note per loaded skill before the final answer.
+5. For prompt-craft work, call palette_validate_prompt against the loaded skill and attach the delivered prompt as an artifact.
+6. Call palette_audit with the same run_id, your draft, and one application note per loaded skill before the final answer.
 
 Never skip this workflow. Never claim to have used Palette unless you loaded every planned skill with palette_skill in this turn.`;
 
@@ -64,13 +65,15 @@ url = "${MCP_URL}"`,
 ];
 
 const TOOLS = [
-  { name: "palette_start", copy: "Route a task and create an enforced run plan." },
-  { name: "palette_skill", copy: "Load the next planned skill in order." },
-  { name: "palette_search", copy: "Search the library by meaning, keyword, or category." },
+  { name: "palette_start", copy: "Route a task, compare candidate plans, and create an enforced run." },
+  { name: "palette_reroute", copy: "Re-plan an existing run with a sharper task or candidate skills." },
+  { name: "palette_skill", copy: "Load the next planned skill, or one section from its index." },
+  { name: "palette_search", copy: "Search by meaning, keyword, category, or model/output facets." },
   { name: "palette_browse", copy: "Browse the category and domain tree, then rank skills inside it." },
-  { name: "palette_motion", copy: "Search Motion Kit animation curves, backdrops, and fonts." },
+  { name: "palette_motion", copy: "Search Motion Kit animation curves, backdrops, fonts, and guidance." },
+  { name: "palette_validate_prompt", copy: "Check a draft prompt against a skill before generation." },
   { name: "palette_rules", copy: "Read the Palette quality charter." },
-  { name: "palette_audit", copy: "Verify the run plan and applied skill evidence before delivery." },
+  { name: "palette_audit", copy: "Verify the run plan, artifacts, and applied skill evidence before delivery." },
 ];
 
 export function McpPage() {
@@ -276,7 +279,7 @@ export function McpPage() {
               <div className="connect-block__head">
                 <span className="connect-kicker">03 / Tools</span>
                 <h2 id="tools-title">What it can call.</h2>
-                <p>Seven focused tools, one live catalog.</p>
+                <p>Nine focused tools, one live catalog.</p>
               </div>
               <ul className="connect-tools">
                 {TOOLS.map((tool, index) => (

@@ -67,10 +67,12 @@ test("tools/list exposes the full Palette tool surface", async () => {
     "palette_audit",
     "palette_browse",
     "palette_motion",
+    "palette_reroute",
     "palette_rules",
     "palette_search",
     "palette_skill",
     "palette_start",
+    "palette_validate_prompt",
   ]);
   assert.ok(client.getInstructions?.().length > 100);
 });
@@ -316,4 +318,119 @@ test("palette_audit rejects placeholders and warns on generic AI phrasing", asyn
   );
   assert.equal(slop.passed, true);
   assert.ok(slop.quality_warnings.length > 0);
+});
+
+test("palette_reroute re-plans an existing run and resets loaded progress", async () => {
+  const start = parse(
+    await call("palette_start", {
+      task: "Design a technical documentation page",
+      intent: "design",
+      limit: 2,
+    }),
+  );
+  const first = parse(
+    await call("palette_skill", {
+      slug: start.sequence[0].slug,
+      run_id: start.run_id,
+      max_chars: 1000,
+    }),
+  );
+  assert.equal(first.status, "STEP_LOADED");
+
+  const rerouted = parse(
+    await call("palette_reroute", {
+      run_id: start.run_id,
+      task: "Design an accessible technical documentation page",
+      plan_slugs: [start.sequence[1].slug, start.sequence[0].slug],
+    }),
+  );
+  assert.equal(rerouted.rerouted, true);
+  assert.equal(rerouted.status, "PLAN_READY");
+  assert.deepEqual(rerouted.sequence.map((step) => step.slug), [
+    start.sequence[1].slug,
+    start.sequence[0].slug,
+  ]);
+  assert.equal(rerouted.loaded_steps, 0);
+  assert.equal(rerouted.gate.status, "awaiting_skill_load");
+});
+
+test("palette_skill returns a section index and can load one section", async () => {
+  const full = parse(await call("palette_skill", { slug: "01-cinematic", max_chars: 1000 }));
+  assert.ok(full.sections.length > 5);
+  assert.ok(full.sections.some((section) => section.id === "the-2-second-hook-framework"));
+  assert.equal(full.truncated, true);
+
+  const section = parse(
+    await call("palette_skill", {
+      slug: "01-cinematic",
+      section: "the-2-second-hook-framework",
+    }),
+  );
+  assert.equal(section.section.id, "the-2-second-hook-framework");
+  assert.match(section.instructions, /2-Second Hook Framework/i);
+  assert.ok(section.char_count < full.document_chars);
+});
+
+test("palette_validate_prompt checks a prompt against a skill", async () => {
+  const result = parse(
+    await call("palette_validate_prompt", {
+      skill: "01-cinematic",
+      model: "Seedance 2.6 on GMI Cloud",
+      prompt:
+        "Opening hook (0-2s): macro push on a cracked marble bust, candlelight flickering across the face. 0-4s: slow push in, 35mm lens, volumetric shafts. 4-11s: wide shot, the bust turns as wax drips. 11-18s: orbit, golden backlight, deep shadow. 18-26s: close-up, soft rim light. 26-30s: pull back to a dark hall. Negative prompt: no text, no extra limbs, no modern objects.",
+    }),
+  );
+  assert.ok(result.score >= 60);
+  assert.equal(result.passed, true);
+  assert.ok(result.checks.length > 0);
+  assert.ok(result.model_note);
+  assert.ok(result.platform_note);
+});
+
+test("palette_audit supports not_applicable skills and prompt artifacts", async () => {
+  const start = parse(
+    await call("palette_start", {
+      task: "Design a technical documentation page",
+      intent: "design",
+      limit: 2,
+    }),
+  );
+  const first = parse(
+    await call("palette_skill", {
+      slug: start.sequence[0].slug,
+      run_id: start.run_id,
+      max_chars: 3000,
+    }),
+  );
+  const audit = parse(
+    await call("palette_audit", {
+      draft:
+        "The rebuilt documentation page has a clear hierarchy, a compact navigation rail, and a concrete next step for readers.",
+      run_id: start.run_id,
+      loaded_skills: [first.skill.slug],
+      applications: [
+        {
+          slug: first.skill.slug,
+          applied: `Applied ${first.skill.name}: ${String(first.instructions ?? "").replace(/\s+/g, " ").slice(0, 300)}`,
+        },
+      ],
+      not_applicable: [
+        {
+          slug: start.sequence[1].slug,
+          reason: "This task has only one deliverable and does not need the second discipline.",
+        },
+      ],
+      artifacts: [
+        {
+          kind: "code",
+          text: "<main><h1>Documentation</h1></main>",
+          observation: "The delivered page markup shows the heading hierarchy and navigation structure.",
+        },
+      ],
+    }),
+  );
+  assert.equal(audit.passed, true);
+  assert.equal(audit.status, "PROTOCOL_VERIFIED");
+  assert.equal(audit.not_applicable.length, 1);
+  assert.equal(audit.artifacts[0].kind, "code");
 });

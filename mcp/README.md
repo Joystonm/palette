@@ -142,6 +142,28 @@ curl -X POST \
   -d '{"limit":2}'
 ```
 
+## Re-routing, sections, and prompt validation
+
+- `palette_start` now returns `candidate_plans` (the active plan plus alternatives) and a ready-to-use `search_suggestion` so an agent can steer without abandoning the run.
+- `palette_reroute` re-plans an existing `run_id` with a sharper task, a category/domain filter, or `plan_slugs` from a candidate plan. It resets loaded progress and returns the new ordered plan.
+- `palette_skill` always returns a `sections` index. Pass `section` to load one heading at a time instead of pulling a 90k-character skill.
+- `palette_validate_prompt` checks a draft prompt against one skill's checklist and expected hook, timing, camera, lighting, and negative-prompt elements. Pass `model` to surface the platform adapter warning.
+- Skill records can carry facets (`model`, `duration_range`, `input_modality`, `output_kind`) in `palette_search` results. Search supports `model`, `output_kind`, `input_modality`, and `duration_range` filters.
+
+## Read-only REST
+
+For one-off discovery without an MCP session:
+
+```bash
+curl "https://palette-skills.pages.dev/api/skills/01-cinematic?section=the-2-second-hook-framework"
+curl "https://palette-skills.pages.dev/api/search?q=cinematic%20prompt&model=Seedance&limit=5"
+```
+
+- `GET /api/skills/:slug` — skill metadata, section index, content, and optional `section` / `max_chars`.
+- `GET /api/search` — same search engine and facet filters as `palette_search`.
+
+Clients should send a normal `User-Agent`. Cloudflare's bot protections are account-level; the application middleware does not block `/api/` user agents.
+
 ## Always-on protocol
 
 An MCP server cannot force a client to call its tools. The protocol pack adds a project rule so compatible agents call Palette before answering.

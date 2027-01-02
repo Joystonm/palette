@@ -136,6 +136,15 @@ async function requestRateLimitAction(request: Request): Promise<{ action: strin
   }
 }
 
+type SkillFacets = {
+  model?: string;
+  duration_range?: string;
+  input_modality?: string[];
+  output_kind?: string;
+  last_verified?: string;
+  platform_note?: string;
+};
+
 type SkillMeta = {
   id: string;
   slug: string;
@@ -150,7 +159,43 @@ type SkillMeta = {
   tags: string[];
   hasFullSkill: boolean;
   contentStatus: string;
+  facets?: SkillFacets;
   similarity?: number;
+  why?: string;
+};
+
+const SKILL_FACET_OVERRIDES: Record<string, SkillFacets> = {
+  "01-cinematic": {
+    model: "Seedance 2.0 on Higgsfield",
+    duration_range: "4-15s",
+    input_modality: ["text", "image"],
+    output_kind: "prompt-craft",
+    platform_note:
+      "The spec table targets Seedance 2.0 (4–15 s, up to 9 image refs). For a newer model or longer runtime, keep the hook, timed beats, camera, lighting, and negative-prompt craft, but verify allowed duration, audio, and reference limits against the endpoint you are actually using.",
+  },
+  "10-music-video": {
+    model: "Seedance 2.0 on Higgsfield",
+    output_kind: "prompt-craft",
+    platform_note:
+      "The spec table targets Seedance 2.0 on Higgsfield. Treat its duration and audio limits as a starting point and confirm them for your current endpoint.",
+  },
+  "cinematic-shot-prompting": {
+    model: "Kling, Runway, Luma",
+    output_kind: "prompt-craft",
+    platform_note:
+      "The 7-slot motion contract is written for Kling, Runway, and Luma. Keep the anchor → mechanism → terminal landing logic when adapting it to another video model.",
+  },
+  "motion-prompt-writer": {
+    model: "Claude Motion",
+    output_kind: "prompt-craft",
+  },
+  "motion-lower-thirds": { output_kind: "motion-graphics" },
+  "motion-title-cards": { output_kind: "motion-graphics" },
+  "motion-video-callouts": { output_kind: "motion-graphics" },
+  "motion-video-overlays": { output_kind: "motion-graphics" },
+  "motion-cursor-click-graphics": { output_kind: "motion-graphics" },
+  "motion-kinetic-type": { output_kind: "motion-graphics" },
+  "motion-canvas-2d-fallback": { output_kind: "motion-graphics" },
 };
 
 type Intent = "design" | "code" | "writing" | "motion" | "research" | "security" | "workflow" | "general";
@@ -286,8 +331,11 @@ WORKFLOW:
 3. Load each planned skill one at a time with palette_skill and the same run_id. The server rejects out-of-order loads. Apply the current skill before requesting the next one.
 4. Apply the loaded instructions literally. If a skill conflicts with an explicit user request, follow the user and state the conflict.
 5. Before final delivery, call palette_audit with the same run_id, your draft, and one application note per loaded skill. The audit fails if any planned skill is missing or an application note does not reference the skill's instructions.
-6. Never claim to have used Palette unless you actually loaded every planned skill with palette_skill in this turn.
-7. For motion work, call palette_motion to search the Motion Kit animation curves, backdrops, and fonts. Motion Kit results are optional supplements to the skill plan and do not replace palette_skill.`;
+6. If the plan is a poor fit, use palette_reroute with the same run_id and a sharper task or candidate slugs instead of starting over. A skill that is genuinely irrelevant can be marked not_applicable with a reason in palette_audit.
+7. For long skills, read the returned sections index and request one section at a time with palette_skill section= instead of pulling the full document.
+8. For prompt-craft work, run palette_validate_prompt against the loaded skill before generating; attach the prompt as an artifact in palette_audit.
+9. Never claim to have used Palette unless you actually loaded every planned skill with palette_skill in this turn.
+10. For motion work, call palette_motion to search the Motion Kit animation curves, backdrops, and fonts. Motion Kit results are optional supplements to the skill plan and do not replace palette_skill.`;
 
 const METADATA_COLUMNS =
   "id,slug,name,summary,description,category,domain,niche,tags,link,install_command,has_full_skill,content_status,published";
@@ -313,6 +361,7 @@ function normalizeMeta(row: Record<string, unknown>): SkillMeta {
     tags,
     hasFullSkill: Boolean(row.has_full_skill),
     contentStatus: String(row.content_status ?? (row.has_full_skill ? "downloaded" : "catalog-only")),
+    facets: SKILL_FACET_OVERRIDES[slug],
   };
 }
 
@@ -406,6 +455,186 @@ function extractSkillChecklist(content: string) {
         !sentence.startsWith("#"),
     )
     .slice(0, 3);
+}
+
+type SkillSection = {
+  id: string;
+  title: string;
+  level: number;
+  chars: number;
+  text: string;
+};
+
+function sectionId(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80) || "section";
+}
+
+function splitSkillSections(content: string): SkillSection[] {
+  const lines = content.split(/\r?\n/);
+  const headings: Array<{ index: number; level: number; title: string }> = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = /^(#{1,4})\s+(.+?)\s*#*\s*$/.exec(lines[index]);
+    if (match) {
+      headings.push({
+        index,
+        level: match[1].length,
+        title: match[2].replace(/[*`]/g, "").trim(),
+      });
+    }
+  }
+  if (headings.length === 0) {
+    return [
+      {
+        id: "full",
+        title: "Full skill",
+        level: 1,
+        chars: content.length,
+        text: content.trim(),
+      },
+    ];
+  }
+  const used = new Map<string, number>();
+  return headings.map((heading, headingIndex) => {
+    const base = sectionId(heading.title);
+    const count = (used.get(base) ?? 0) + 1;
+    used.set(base, count);
+    const id = count === 1 ? base : `${base}-${count}`;
+    const nextBoundary = headings
+      .slice(headingIndex + 1)
+      .find((candidate) => candidate.level <= heading.level);
+    const end = nextBoundary?.index ?? lines.length;
+    const text = lines.slice(heading.index, end).join("\n").trim();
+    return {
+      id,
+      title: heading.title,
+      level: heading.level,
+      chars: text.length,
+      text,
+    };
+  });
+}
+
+function sectionIndex(sections: SkillSection[]) {
+  return sections.map(({ id, title, level, chars }) => ({ id, title, level, chars }));
+}
+
+function pickSkillSection(sections: SkillSection[], requested: string) {
+  const wanted = requested.trim().toLowerCase();
+  const key = sectionId(wanted);
+  return (
+    sections.find((section) => section.id === key) ??
+    sections.find((section) => section.id === wanted) ??
+    sections.find((section) => section.title.toLowerCase() === wanted) ??
+    sections.find((section) => section.title.toLowerCase().includes(wanted)) ??
+    null
+  );
+}
+
+function validatePromptAgainstSkill(content: string, prompt: string) {
+  const lowerPrompt = prompt.toLowerCase();
+  const checklist = extractSkillChecklist(content);
+  const checklistChecks = checklist.map((item, index) => {
+    const terms = [...new Set(tokenize(item))].filter((term) => term.length >= 3).slice(0, 12);
+    const matched = terms.filter((term) => lowerPrompt.includes(term));
+    const ratio = terms.length > 0 ? matched.length / terms.length : 1;
+    return {
+      id: `checklist-${index + 1}`,
+      label: item.slice(0, 220),
+      status: ratio >= 0.4 ? "covered" : ratio > 0 ? "partial" : "missing",
+      matched_terms: matched.slice(0, 6),
+    };
+  });
+
+  const required: Array<{ id: string; label: string; present: boolean; hint: string }> = [];
+  if (/\b(hook|opening|first\s+(2|two)\s+seconds?)\b/i.test(content)) {
+    required.push({
+      id: "hook",
+      label: "Opening hook",
+      present: /\b(hook|opening|first\s+(2|two)\s+seconds?)\b/i.test(prompt),
+      hint: "Name the first-shot hook or opening visual explicitly.",
+    });
+  }
+  if (/\b(second|seconds|duration|timeline|beat|timestamps?)\b/i.test(content)) {
+    required.push({
+      id: "timing",
+      label: "Timed beats or duration",
+      present: /\b\d+\s*(?::\d{2}|s|sec|secs|second|seconds)\b|\b(beat|timeline|timestamp)\b/i.test(prompt),
+      hint: "Include explicit beat timings or a duration range.",
+    });
+  }
+  if (/\bcamera\b|\bshot\b|\blens\b/i.test(content)) {
+    required.push({
+      id: "camera",
+      label: "Camera or shot language",
+      present: /\b(push|pull|pan|dolly|zoom|track|orbit|tilt|angle|close[- ]?up|wide shot|macro|aerial|lens|shot)\b/i.test(prompt),
+      hint: "Add a concrete camera movement or shot choice.",
+    });
+  }
+  if (/\blight(ing)?\b/i.test(content)) {
+    required.push({
+      id: "lighting",
+      label: "Lighting or finish",
+      present: /\b(light|lighting|candle|golden|backlight|rim light|volumetric|shaft|shadow|glow|neon|softbox|exposure)\b/i.test(prompt),
+      hint: "Describe the light source, quality, and finish.",
+    });
+  }
+  if (/\b(negative|avoid|anti[- ]?prompt)\b/i.test(content)) {
+    required.push({
+      id: "negative_prompt",
+      label: "Negative prompt or exclusions",
+      present: /\b(negative|avoid|no |without|anti[- ]?prompt)\b/i.test(prompt),
+      hint: "List the elements the model must avoid.",
+    });
+  }
+
+  const requiredChecks = required.map(({ id, label, present, hint }) => ({
+    id,
+    label,
+    status: present ? "covered" : "missing",
+    hint: present ? undefined : hint,
+  }));
+  const allChecks = [...checklistChecks, ...requiredChecks];
+  const covered = allChecks.filter((check) => check.status === "covered").length;
+  const partial = allChecks.filter((check) => check.status === "partial").length;
+  const checklistCovered = checklistChecks.filter((check) => check.status === "covered").length;
+  const checklistPartial = checklistChecks.filter((check) => check.status === "partial").length;
+  const requiredCovered = requiredChecks.filter((check) => check.status === "covered").length;
+  const checklistScore = checklistChecks.length
+    ? (checklistCovered + checklistPartial * 0.5) / checklistChecks.length
+    : 1;
+  const requiredScore = requiredChecks.length ? requiredCovered / requiredChecks.length : 1;
+  const score = requiredChecks.length > 0
+    ? Math.round((requiredScore * 0.7 + checklistScore * 0.3) * 100)
+    : Math.round(checklistScore * 100);
+  const missing = allChecks
+    .filter((check) => check.status !== "covered")
+    .map((check) => ({
+      id: check.id,
+      label: check.label,
+      status: check.status,
+      ...(check.hint ? { hint: check.hint } : {}),
+    }));
+  return {
+    score,
+    passed: score >= 60 && requiredChecks.every((check) => check.status === "covered"),
+    summary:
+      score >= 80
+        ? "Strong coverage of the skill's prompt contract."
+        : score >= 60
+          ? "Usable prompt, with specific gaps to close."
+          : "The prompt does not yet cover enough of the skill's contract.",
+    checks: allChecks,
+    missing,
+    coverage: {
+      checklist: { total: checklistChecks.length, covered: checklistCovered, partial: checklistPartial },
+      required: { total: requiredChecks.length, covered: requiredCovered },
+    },
+  };
 }
 
 function sharedTokenCount(a: string, b: string, exclude?: Set<string>) {
@@ -589,7 +818,65 @@ const compactSkill = (skill: SkillMeta) => ({
   contentStatus: skill.contentStatus,
   hasFullSkill: skill.hasFullSkill,
   page_url: `https://palette-skills.pages.dev/skills?skill=${encodeURIComponent(skill.slug)}`,
+  ...(skill.facets ? { facets: skill.facets } : {}),
 });
+
+function buildPlan(skills: SkillMeta[]): PlanStep[] {
+  const primaryCategory = skills[0]?.category.toLowerCase() ?? "";
+  return skills.map((skill, index) => ({
+    step: index + 1,
+    slug: skill.slug,
+    name: skill.name,
+    role:
+      index === 0
+        ? "primary"
+        : skill.category.toLowerCase() === primaryCategory
+          ? "support"
+          : "integration",
+    required: true,
+    category: skill.category,
+    domain: skill.domain,
+    why: skill.why ?? "Selected from the live Palette catalog.",
+  }));
+}
+
+function selectPlanSkills(results: SkillMeta[], limit: number, multiIntent: boolean) {
+  const selected = results.slice(0, limit);
+  if (!multiIntent || selected.length < 2) return selected;
+  const primaryCategory = selected[0].category.toLowerCase();
+  if (selected.some((skill) => skill.category.toLowerCase() !== primaryCategory)) return selected;
+  const crossCategory = results
+    .slice(limit)
+    .find((skill) => skill.category.toLowerCase() !== primaryCategory);
+  return crossCategory ? [...selected.slice(0, limit - 1), crossCategory] : selected;
+}
+
+function buildCandidatePlans(
+  selected: SkillMeta[],
+  alternatives: SkillMeta[][],
+  confidence: string,
+) {
+  const candidates = [
+    {
+      plan_id: "selected",
+      status: "active",
+      confidence,
+      why: "Highest-ranked plan for this task.",
+      sequence: buildPlan(selected),
+    },
+  ];
+  for (const [index, skills] of alternatives.entries()) {
+    if (skills.length === 0) continue;
+    candidates.push({
+      plan_id: `alt-${index + 1}`,
+      status: "candidate",
+      confidence: "alternative",
+      why: "A different route through the same catalog.",
+      sequence: buildPlan(skills),
+    });
+  }
+  return candidates;
+}
 
 async function recommendSkills(
   task: string,
@@ -643,10 +930,24 @@ async function recommendSkills(
       (!multiIntent || intentCategorySet.has(skill.category.toLowerCase())),
   );
   const semanticBySlug = new Map(semantic.map((skill) => [skill.slug, skill.similarity ?? 0]));
+  const modelHint = ["seedance", "veo", "kling", "runway", "luma", "sora", "midjourney", "claude motion"].find((model) =>
+    phrase.includes(model),
+  );
+  const promptCraftHint = /\b(prompt|prompting|text[- ]to[- ]video|cinematic film|shot contract)\b/i.test(task);
+  const facetMatches = (modelHint || promptCraftHint)
+    ? allowed.filter(
+        (skill) =>
+          modelHint
+            ? (skill.facets?.model ?? "").toLowerCase().includes(modelHint)
+            : promptCraftHint
+              ? skill.facets?.output_kind === "prompt-craft"
+              : false,
+      )
+    : [];
   let pool = semantic;
 
   if (!semantic.length) {
-    pool = allowed;
+    pool = [...facetMatches, ...allowed];
   } else {
     const extras = allowed
       .filter((skill) => !semanticBySlug.has(skill.slug))
@@ -655,12 +956,41 @@ async function recommendSkills(
       .sort((a, b) => b.keyword - a.keyword)
       .slice(0, 20)
       .map((item) => item.skill);
-    pool = [...semantic, ...extras];
+    pool = [...semantic, ...facetMatches, ...extras];
   }
 
   let ranked = dedupeByName(rankCandidates(pool, semanticBySlug, tokens, phrase, inferredIntent));
+  if (facetMatches.length > 0) {
+    ranked = ranked
+      .map((skill) => {
+        const modelBonus = modelHint && (skill.facets?.model ?? "").toLowerCase().includes(modelHint) ? 35 : 0;
+        const craftBonus = !modelHint && promptCraftHint && skill.facets?.output_kind === "prompt-craft" ? 15 : 0;
+        if (!modelBonus && !craftBonus) return skill;
+        const matched = [
+          modelBonus ? `model facet ${modelHint}` : "",
+          craftBonus ? "prompt-craft output" : "",
+        ].filter(Boolean);
+        return {
+          ...skill,
+          score: skill.score + modelBonus + craftBonus,
+          why: `${skill.why} Matches ${matched.join(" and ")}.`,
+        };
+      })
+      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  }
+  ranked = ranked
+    .filter((skill) => {
+      const identity = `${skill.name} ${skill.summary}`.toLowerCase();
+      const taskLower = task.toLowerCase();
+      if (identity.includes("claude motion") && !taskLower.includes("claude motion") && !taskLower.includes("loop") && !taskLower.includes("logo") && !taskLower.includes("motion graphic")) return false;
+      if (/\bmusic\b/.test(identity) && !/\b(music|beat|song|lyric|audio track)\b/i.test(task)) return false;
+      if (/\bpresenter\b/.test(identity) && !/\b(presenter|avatar|talking head|spokesperson)\b/i.test(task)) return false;
+      if (/\bscreen recording\b/.test(identity) && !/\b(screen recording|screencast)\b/i.test(task)) return false;
+      return true;
+    })
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   const primary = ranked[0];
-  const maxResults = Math.max(1, Math.min(limit, 5));
+  const maxResults = Math.max(1, Math.min(limit, 8));
   if (!categoryFilter && primary) {
     const primaryCategory = primary.category.toLowerCase();
     if (multiIntent) {
@@ -718,23 +1048,52 @@ async function recommendSkills(
   };
 }
 
-async function searchSkills(query: string, category: string | undefined, limit: number) {
+type SkillFacetFilters = {
+  model?: string;
+  output_kind?: string;
+  input_modality?: string;
+  duration_range?: string;
+};
+
+function hasFacetFilters(filters: SkillFacetFilters) {
+  return Boolean(filters.model || filters.output_kind || filters.input_modality || filters.duration_range);
+}
+
+function matchesFacetFilters(skill: SkillMeta, filters: SkillFacetFilters) {
+  const facets = skill.facets;
+  if (!facets) return false;
+  if (filters.model && !(facets.model ?? "").toLowerCase().includes(filters.model.toLowerCase())) return false;
+  if (filters.output_kind && facets.output_kind?.toLowerCase() !== filters.output_kind.toLowerCase()) return false;
+  if (filters.input_modality && !(facets.input_modality ?? []).some((item) => item.toLowerCase().includes(filters.input_modality!.toLowerCase()))) return false;
+  if (filters.duration_range && !(facets.duration_range ?? "").toLowerCase().includes(filters.duration_range.toLowerCase())) return false;
+  return true;
+}
+
+async function searchSkills(
+  query: string,
+  category: string | undefined,
+  limit: number,
+  facetFilters: SkillFacetFilters = {},
+) {
   const cleanedQuery = query.trim();
   const tokens = tokenize(cleanedQuery);
   const phrase = cleanedQuery.toLowerCase();
   const categoryFilter = category?.trim().toLowerCase();
-  const semantic =
+  const hasFacets = hasFacetFilters(facetFilters);
+  const semanticRaw =
     cleanedQuery.length >= 3
       ? await semanticSkills(cleanedQuery, 40, categoryFilter || undefined)
       : [];
+  const semantic = hasFacets ? semanticRaw.filter((skill) => matchesFacetFilters(skill, facetFilters)) : semanticRaw;
   const skills = await getCatalog();
-  const filtered = categoryFilter
+  let filtered = categoryFilter
     ? skills.filter(
         (skill) =>
           skill.category.toLowerCase() === categoryFilter ||
           skill.domain.toLowerCase() === categoryFilter,
       )
     : skills;
+  if (hasFacets) filtered = filtered.filter((skill) => matchesFacetFilters(skill, facetFilters));
   const semanticBySlug = new Map(semantic.map((skill) => [skill.slug, skill.similarity ?? 0]));
   let pool = semantic;
 
@@ -766,6 +1125,7 @@ async function searchSkills(query: string, category: string | undefined, limit: 
     results,
     total: candidates.length,
     strategy: semantic.length ? "semantic+keyword" : "keyword",
+    facet_filters: hasFacets ? facetFilters : undefined,
   };
 }
 
@@ -1080,6 +1440,37 @@ async function getRun(runId: string): Promise<PaletteRun | null> {
   };
 }
 
+async function updateRunPlan(
+  runId: string,
+  input: {
+    task: string;
+    intent: Intent;
+    confidence: string;
+    strategy: string;
+    plan: PlanStep[];
+  },
+): Promise<PaletteRun | null> {
+  if (!adminSupabase) return null;
+  const { error } = await adminSupabase
+    .from("palette_runs")
+    .update({
+      task: input.task.slice(0, 4000),
+      intent: input.intent,
+      confidence: input.confidence,
+      strategy: input.strategy,
+      plan: input.plan,
+      loaded_steps: [],
+      status: "active",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", runId);
+  if (error) {
+    console.error("Palette run reroute failed:", error.message);
+    return null;
+  }
+  return getRun(runId);
+}
+
 async function markStepLoaded(run: PaletteRun, slug: string) {
   const clean = normalizeSlug(slug);
   const steps = [...run.plan].sort((a, b) => a.step - b.step);
@@ -1202,6 +1593,10 @@ const startOutput = z
     next_step: z.unknown().optional(),
     candidates: z.array(z.unknown()).optional(),
     recommended_skills: z.array(z.unknown()).optional(),
+    candidate_plans: z.array(z.unknown()).optional(),
+    search_suggestion: z.unknown().optional(),
+    rerouted: z.boolean().optional(),
+    previous_plan: z.array(z.string()).optional(),
     charter: z.unknown().optional(),
     gate: z.unknown().optional(),
     progress: z.unknown().optional(),
@@ -1216,6 +1611,12 @@ const skillOutput = z
     backend: z.string().optional(),
     instructions: z.string().optional(),
     checklist: z.unknown().optional(),
+    sections: z.array(z.unknown()).optional(),
+    section: z.unknown().optional(),
+    document_chars: z.number().optional(),
+    char_count: z.number().optional(),
+    truncated: z.boolean().optional(),
+    platform_note: z.string().optional(),
     warning: z.string().optional(),
     run_id: z.string().optional(),
     status: z.string().optional(),
@@ -1224,7 +1625,7 @@ const skillOutput = z
     gate: z.unknown().optional(),
     progress: z.unknown().optional(),
     application_contract: z.unknown().optional(),
-    next_step: z.string().optional(),
+    next_step: z.unknown().optional(),
     error: z.string().optional(),
   })
   .passthrough();
@@ -1237,6 +1638,7 @@ const searchOutput = z
     strategy: z.string().optional(),
     total_matches: z.number().optional(),
     results: z.array(z.unknown()).optional(),
+    facet_filters: z.unknown().optional(),
     next_step: z.string().optional(),
   })
   .passthrough();
@@ -1306,10 +1708,28 @@ const auditOutput = z
     quality_warnings: z.array(z.string()).optional(),
     applications: z.array(z.unknown()).optional(),
     artifacts: z.array(z.unknown()).optional(),
+    not_applicable: z.array(z.unknown()).optional(),
     plan_progress: z.unknown().optional(),
     audit_questions: z.array(z.string()).optional(),
     next_action: z.string().optional(),
     note: z.string().optional(),
+  })
+  .passthrough();
+
+const validationOutput = z
+  .object({
+    skill: z.unknown().optional(),
+    model: z.string().nullable().optional(),
+    prompt_craft: z.boolean().optional(),
+    passed: z.boolean().optional(),
+    score: z.number().optional(),
+    summary: z.string().optional(),
+    checks: z.array(z.unknown()).optional(),
+    missing: z.array(z.unknown()).optional(),
+    coverage: z.unknown().optional(),
+    platform_note: z.string().optional(),
+    model_note: z.string().optional(),
+    error: z.string().optional(),
   })
   .passthrough();
 
@@ -1382,27 +1802,25 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
       const ranked = await recommendSkills(
         task,
         intent as Intent,
-        limit,
+        Math.min(8, limit + 3),
         category,
         domain,
       );
       const resolvedIntent = ranked.inferredIntent;
-      const primaryCategory = ranked.results[0]?.category.toLowerCase() ?? "";
-      const plan: PlanStep[] = ranked.results.map((skill, index) => ({
-        step: index + 1,
-        slug: skill.slug,
-        name: skill.name,
-        role:
-          index === 0
-            ? "primary"
-            : skill.category.toLowerCase() === primaryCategory
-              ? "support"
-              : "integration",
-        required: true,
-        category: skill.category,
-        domain: skill.domain,
-        why: skill.why,
-      }));
+      const selected = selectPlanSkills(ranked.results, limit, ranked.multiIntent);
+      const alternatives = ranked.results.length > limit
+        ? [ranked.results.slice(limit, limit + limit)]
+        : [];
+      const plan = buildPlan(selected);
+      const candidatePlans = buildCandidatePlans(selected, alternatives, ranked.confidence);
+      const searchSuggestion = {
+        tool: "palette_search",
+        arguments: {
+          query: task,
+          ...(category ? { category } : {}),
+          limit: Math.max(3, limit),
+        },
+      };
       const catalogSize = (await getCatalog()).length;
       const needsRouting =
         plan.length === 0 ||
@@ -1446,6 +1864,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
             score: Math.round(skill.score * 100) / 100,
             why: skill.why,
           })),
+          search_suggestion: searchSuggestion,
           charter: CHARTER,
         });
       }
@@ -1508,16 +1927,285 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         sequence: progress.plan,
         loading_protocol:
           "Load one skill at a time with palette_skill, passing run_id on every call. Finish applying the current skill before requesting the next.",
-        recommended_skills: ranked.results.map((skill, index) => ({
+        candidate_plans: candidatePlans.map((candidate) => ({
+          ...candidate,
+          ...(candidate.status === "candidate"
+            ? {
+                reroute_call: {
+                  tool: "palette_reroute",
+                  arguments: {
+                    run_id: run.id,
+                    task,
+                    plan_slugs: candidate.sequence.map((step) => step.slug),
+                  },
+                },
+              }
+            : {}),
+        })),
+        search_suggestion: searchSuggestion,
+        recommended_skills: selected.map((skill, index) => ({
           ...compactSkill(skill),
           step: index + 1,
           role:
             index === 0
               ? "primary"
-              : skill.category.toLowerCase() === primaryCategory
+              : skill.category.toLowerCase() === selected[0]?.category.toLowerCase()
                 ? "support"
                 : "integration",
-          score: Math.round(skill.score * 100) / 100,
+          score: Math.round((skill.score ?? 0) * 100) / 100,
+          why: skill.why,
+        })),
+        charter: CHARTER,
+      });
+    },
+  );
+
+  server.registerTool(
+    "palette_reroute",
+    {
+      title: "Re-plan a Palette run",
+      description:
+        "Re-plan an existing Palette run instead of starting over. Supply a sharper task, category/domain filters, or plan_slugs from a palette_start candidate plan. Clears loaded progress for the run.",
+      inputSchema: {
+        run_id: z.string().max(64).describe("The run_id to re-plan."),
+        task: z.string().min(2).max(4000).optional().describe("A sharper task description. Defaults to the run's current task."),
+        intent: intentSchema.optional().describe("Optional discipline filter for the new plan."),
+        category: z.string().max(64).optional().describe("Optional top-level category for the new plan."),
+        domain: z.string().max(100).optional().describe("Optional domain for the new plan."),
+        plan_slugs: z
+          .array(z.string().min(2).max(200))
+          .min(1)
+          .max(5)
+          .optional()
+          .describe("Optional ordered skill slugs chosen from a candidate plan."),
+        limit: z.number().int().min(1).max(5).optional().describe("How many skills the new plan should contain. Defaults to 3."),
+      },
+      outputSchema: startOutput,
+    },
+    async ({ run_id, task, intent, category, domain, plan_slugs, limit = 3 }) => {
+      const run = await getRun(run_id);
+      if (!run) {
+        return jsonError({
+          error: "Palette run not found or expired. Call palette_start to get a fresh run_id.",
+          run_id,
+        });
+      }
+      const nextTask = (task ?? run.task).trim().slice(0, 4000);
+      if (nextTask.length < 2) {
+        return jsonError({ error: "task must be at least 2 characters." });
+      }
+      const previousPlan = [...run.plan]
+        .sort((a, b) => a.step - b.step)
+        .map((step) => step.slug);
+      const catalog = await getCatalog();
+      const nextIntent = (intent ?? run.intent) as Intent;
+      const searchSuggestion = {
+        tool: "palette_search",
+        arguments: {
+          query: nextTask,
+          ...(category ? { category } : {}),
+          limit: Math.max(3, limit),
+        },
+      };
+
+      if (plan_slugs?.length) {
+        const bySlug = new Map(catalog.map((skill) => [skill.slug, skill]));
+        const cleanSlugs = plan_slugs.map(normalizeSlug);
+        const missingSlugs = cleanSlugs.filter((slug) => !bySlug.has(slug));
+        if (missingSlugs.length > 0) {
+          return jsonError({
+            error: `Unknown plan slugs: ${missingSlugs.join(", ")}.`,
+            available_candidates: (await recommendSkills(nextTask, nextIntent, 8, category, domain)).results
+              .slice(0, 5)
+              .map(compactSkill),
+          });
+        }
+        const selected = cleanSlugs.map((slug) => bySlug.get(slug)!);
+        const plan = buildPlan(selected);
+        const updated = await updateRunPlan(run.id, {
+          task: nextTask,
+          intent: nextIntent,
+          confidence: "manual",
+          strategy: "manual",
+          plan,
+        });
+        if (!updated) {
+          return jsonError({
+            error: "Palette could not re-plan this run. Retry once or call palette_start.",
+            run_id: run.id,
+          });
+        }
+        logEvent({
+          tool: "palette_reroute",
+          intent: updated.intent,
+          query: nextTask,
+          slugs: plan.map((step) => step.slug),
+          confidence: "manual",
+          meta: { ...baseMeta, run_id: updated.id, plan_slugs: true },
+        });
+        const progress = buildRunProgress(updated);
+        return jsonResult({
+          protocol: "PALETTE",
+          backend: "supabase",
+          status: "PLAN_READY",
+          rerouted: true,
+          task: nextTask,
+          intent: updated.intent,
+          run_id: updated.id,
+          routing: { strategy: "manual", confidence: "manual", catalog_size: catalog.length },
+          previous_plan: previousPlan,
+          policy: {
+            name: "palette-plan-v1",
+            enforce_sequence: true,
+            required_skills: plan.length,
+            rule: "Loaded progress was reset. Load the new plan in order with palette_skill and this run_id.",
+          },
+          ...progress,
+          directive: `Rerouted. NEXT STEP: call palette_skill with run_id '${updated.id}' and slug '${plan[0].slug}'.`,
+          sequence: progress.plan,
+          loading_protocol:
+            "Load one skill at a time with palette_skill, passing run_id on every call. Finish applying the current skill before requesting the next.",
+          search_suggestion: searchSuggestion,
+          recommended_skills: selected.map((skill, index) => ({
+            ...compactSkill(skill),
+            step: index + 1,
+            role: index === 0 ? "primary" : plan[index]?.role ?? "support",
+            why: skill.why ?? "Selected from the candidate plan.",
+          })),
+          charter: CHARTER,
+        });
+      }
+
+      if (category || domain) {
+        const knownCategories = new Set(catalog.map((skill) => skill.category.toLowerCase()));
+        const knownDomains = new Set(catalog.map((skill) => skill.domain.toLowerCase()));
+        const categoryKey = normalizeCategory(category);
+        const domainKey = normalizeDomain(domain);
+        if (categoryKey && !knownCategories.has(categoryKey) && !knownDomains.has(categoryKey)) {
+          return jsonError({
+            error: `Unknown category '${category}'.`,
+            available_categories: [...knownCategories].sort(),
+            available_domains: [...knownDomains].sort(),
+          });
+        }
+        if (domainKey && !knownDomains.has(domainKey)) {
+          return jsonError({
+            error: `Unknown domain '${domain}'.`,
+            available_domains: [...knownDomains].sort(),
+          });
+        }
+      }
+
+      const ranked = await recommendSkills(nextTask, nextIntent, Math.min(8, limit + 3), category, domain);
+      const selected = selectPlanSkills(ranked.results, limit, ranked.multiIntent);
+      const plan = buildPlan(selected);
+      const alternatives = ranked.results.length > limit
+        ? [ranked.results.slice(limit, limit + limit)]
+        : [];
+      const candidatePlans = buildCandidatePlans(selected, alternatives, ranked.confidence);
+      const needsRouting = plan.length === 0 || (ranked.confidence === "low" && !category && !domain);
+      if (needsRouting) {
+        return jsonResult({
+          protocol: "PALETTE",
+          backend: "supabase",
+          task: nextTask,
+          intent: ranked.inferredIntent,
+          status: "NEEDS_ROUTING",
+          rerouted: false,
+          run_id: run.id,
+          previous_plan: previousPlan,
+          routing: {
+            strategy: ranked.strategy,
+            confidence: ranked.confidence,
+            catalog_size: catalog.length,
+            category: ranked.category,
+            domain: ranked.domain,
+            intents: ranked.detectedIntents,
+          },
+          directive:
+            "The re-plan is not confident yet. Try a sharper task or pass plan_slugs from a candidate. The existing run was not changed.",
+          candidates: ranked.results.slice(0, 3).map((skill) => ({
+            ...compactSkill(skill),
+            score: Math.round((skill.score ?? 0) * 100) / 100,
+            why: skill.why,
+          })),
+          candidate_plans: candidatePlans,
+          search_suggestion: searchSuggestion,
+          charter: CHARTER,
+        });
+      }
+      const updated = await updateRunPlan(run.id, {
+        task: nextTask,
+        intent: ranked.inferredIntent,
+        confidence: ranked.confidence,
+        strategy: ranked.strategy,
+        plan,
+      });
+      if (!updated) {
+        return jsonError({
+          error: "Palette could not re-plan this run. Retry once or call palette_start.",
+          run_id: run.id,
+        });
+      }
+      logEvent({
+        tool: "palette_reroute",
+        intent: updated.intent,
+        query: nextTask,
+        slugs: plan.map((step) => step.slug),
+        confidence: ranked.confidence,
+        meta: { ...baseMeta, run_id: updated.id, strategy: ranked.strategy },
+      });
+      const progress = buildRunProgress(updated);
+      return jsonResult({
+        protocol: "PALETTE",
+        backend: "supabase",
+        status: "PLAN_READY",
+        rerouted: true,
+        task: nextTask,
+        intent: updated.intent,
+        run_id: updated.id,
+        routing: {
+          strategy: ranked.strategy,
+          confidence: ranked.confidence,
+          catalog_size: catalog.length,
+          category: ranked.category,
+          domain: ranked.domain,
+          intents: ranked.detectedIntents,
+        },
+        previous_plan: previousPlan,
+        policy: {
+          name: "palette-plan-v1",
+          enforce_sequence: true,
+          multi_intent: ranked.multiIntent,
+          required_skills: plan.length,
+          rule: "Loaded progress was reset. Load the new plan in order with palette_skill and this run_id.",
+        },
+        ...progress,
+        directive: `Rerouted. NEXT STEP: call palette_skill with run_id '${updated.id}' and slug '${plan[0].slug}'.`,
+        sequence: progress.plan,
+        loading_protocol:
+          "Load one skill at a time with palette_skill, passing run_id on every call. Finish applying the current skill before requesting the next.",
+        candidate_plans: candidatePlans.map((candidate) => ({
+          ...candidate,
+          ...(candidate.status === "candidate"
+            ? {
+                reroute_call: {
+                  tool: "palette_reroute",
+                  arguments: {
+                    run_id: updated.id,
+                    task: nextTask,
+                    plan_slugs: candidate.sequence.map((step) => step.slug),
+                  },
+                },
+              }
+            : {}),
+        })),
+        search_suggestion: searchSuggestion,
+        recommended_skills: selected.map((skill, index) => ({
+          ...compactSkill(skill),
+          step: index + 1,
+          role: index === 0 ? "primary" : plan[index]?.role ?? "support",
+          score: Math.round((skill.score ?? 0) * 100) / 100,
           why: skill.why,
         })),
         charter: CHARTER,
@@ -1539,10 +2227,15 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           .optional()
           .describe("The run_id returned by palette_start. Required for the load to count toward a run."),
         max_chars: z.number().int().min(1000).max(50000).optional().describe("Optional maximum characters to return. Defaults to 20000."),
+        section: z
+          .string()
+          .max(160)
+          .optional()
+          .describe("Optional section id or heading fragment from the returned sections index. Use this instead of dumping a long skill."),
       },
       outputSchema: skillOutput,
     },
-    async ({ slug, run_id, max_chars = 20000 }) => {
+    async ({ slug, run_id, max_chars = 20000, section }) => {
       const cleanSlug = normalizeSlug(slug);
       const document = await getSkill(cleanSlug);
       if (!document) {
@@ -1572,15 +2265,35 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         loadedStep = !advanced.alreadyLoaded;
       }
 
-      const content =
-        document.content.length > max_chars
-          ? `${document.content.slice(0, max_chars)}\n\n[Content truncated at ${max_chars} characters.]`
-          : document.content;
+      const allSections = splitSkillSections(document.content);
+      let selectedSection: SkillSection | null = null;
+      let sourceContent = document.content;
+      if (section) {
+        selectedSection = pickSkillSection(allSections, section);
+        if (!selectedSection) {
+          return jsonError({
+            error: `Section '${section}' was not found in '${document.skill.slug}'.`,
+            available_sections: sectionIndex(allSections),
+          });
+        }
+        sourceContent = selectedSection.text;
+      }
+      const truncated = sourceContent.length > max_chars;
+      const content = truncated
+        ? `${sourceContent.slice(0, max_chars)}\n\n[Content truncated at ${max_chars} characters. Use section= or a higher max_chars for more.]`
+        : sourceContent;
       const checklist = extractSkillChecklist(document.content);
+      const sectionInfo = selectedSection
+        ? {
+            id: selectedSection.id,
+            title: selectedSection.title,
+            chars: selectedSection.chars,
+          }
+        : null;
       logEvent({
         tool: "palette_skill",
         slugs: [document.skill.slug],
-        meta: { ...baseMeta, run_id: run_id ?? null },
+        meta: { ...baseMeta, run_id: run_id ?? null, section: selectedSection?.id ?? null },
       });
 
       if (!activeRun) {
@@ -1589,6 +2302,12 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           backend: "supabase",
           instructions: content,
           checklist,
+          sections: sectionIndex(allSections),
+          section: sectionInfo,
+          document_chars: document.content.length,
+          char_count: content.length,
+          truncated,
+          ...(document.skill.facets?.platform_note ? { platform_note: document.skill.facets.platform_note } : {}),
           warning:
             "No run_id was supplied, so this load is not part of a Palette run plan. Call palette_start, then reload with its run_id to satisfy the audit.",
           application_contract: {
@@ -1604,6 +2323,12 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         backend: "supabase",
         instructions: content,
         checklist,
+        sections: sectionIndex(allSections),
+        section: sectionInfo,
+        document_chars: document.content.length,
+        char_count: content.length,
+        truncated,
+        ...(document.skill.facets?.platform_note ? { platform_note: document.skill.facets.platform_note } : {}),
         run_id: activeRun.id,
         status: loadedStep ? "STEP_LOADED" : "STEP_ALREADY_LOADED",
         ...progress,
@@ -1620,11 +2345,55 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
   );
 
   server.registerTool(
+    "palette_validate_prompt",
+    {
+      title: "Validate a prompt against a Palette skill",
+      description:
+        "Check a draft prompt against one skill's checklist and expected prompt elements (hook, timing, camera, lighting, negative prompt). Use before generation to catch gaps, or before palette_audit for prompt-craft tasks.",
+      inputSchema: {
+        skill: z.string().min(2).max(200).describe("Skill slug, such as '01-cinematic' or 'motion-lower-thirds'."),
+        prompt: z.string().min(20).max(30000).describe("The draft prompt to validate."),
+        model: z.string().max(120).optional().describe("Optional target model or endpoint, such as 'Seedance 2.6 on GMI Cloud'."),
+      },
+      outputSchema: validationOutput,
+    },
+    async ({ skill, prompt, model }) => {
+      const document = await getSkill(normalizeSlug(skill));
+      if (!document) {
+        return textError(`Skill '${skill}' was not found. Call palette_search to find a valid slug.`);
+      }
+      const validation = validatePromptAgainstSkill(document.content, prompt);
+      const facets = document.skill.facets;
+      const sourceWithPromptCraft =
+        facets?.output_kind === "prompt-craft" ||
+        /\b(prompt|shot|cinematic|camera|video)\b/i.test(`${document.skill.name} ${document.skill.summary}`);
+      const modelNote =
+        model && facets?.model
+          ? `Validated for '${model}'. The skill's built-in spec table targets ${facets.model}.`
+          : undefined;
+      logEvent({
+        tool: "palette_validate_prompt",
+        query: model ?? null,
+        slugs: [document.skill.slug],
+        meta: { ...baseMeta, score: validation.score, passed: validation.passed },
+      });
+      return jsonResult({
+        skill: compactSkill(document.skill),
+        model: model ?? null,
+        prompt_craft: Boolean(sourceWithPromptCraft),
+        ...validation,
+        ...(facets?.platform_note ? { platform_note: facets.platform_note } : {}),
+        ...(modelNote ? { model_note: modelNote } : {}),
+      });
+    },
+  );
+
+  server.registerTool(
     "palette_search",
     {
       title: "Search the Palette skill library",
       description:
-        "Search all published Palette skills by keyword, category, or domain. Use this when the initial recommendations are not enough.",
+        "Search all published Palette skills by keyword, category, domain, or facets (model, output kind, input modality). Use this when the initial recommendations are not enough.",
       inputSchema: {
         query: z.string().max(1000).optional().describe("Keywords describing what the agent needs."),
         category: z
@@ -1632,17 +2401,28 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           .max(64)
           .optional()
           .describe("Optional category or domain filter, such as design, code, video, writing, research, security."),
+        model: z.string().max(100).optional().describe("Optional model facet, such as 'Seedance' or 'Kling'."),
+        output_kind: z.string().max(60).optional().describe("Optional output kind facet, such as 'prompt-craft' or 'motion-graphics'."),
+        input_modality: z.string().max(60).optional().describe("Optional input modality facet, such as 'text' or 'image'."),
+        duration_range: z.string().max(40).optional().describe("Optional duration facet, such as '15' or '30'."),
         limit: z.number().int().min(1).max(20).optional().describe("Maximum number of results. Defaults to 8."),
       },
       outputSchema: searchOutput,
     },
-    async ({ query = "", category, limit = 8 }) => {
-      const result = await searchSkills(query, category, limit);
+    async ({ query = "", category, model, output_kind, input_modality, duration_range, limit = 8 }) => {
+      const facetFilters = { model, output_kind, input_modality, duration_range };
+      const result = await searchSkills(query, category, limit, facetFilters);
       logEvent({
         tool: "palette_search",
         query,
         slugs: result.results.map((skill) => skill.slug),
-        meta: { ...baseMeta, category: category ?? null, strategy: result.strategy, total: result.total },
+        meta: {
+          ...baseMeta,
+          category: category ?? null,
+          strategy: result.strategy,
+          total: result.total,
+          facets: result.facet_filters ?? null,
+        },
       });
       return jsonResult({
         query,
@@ -1650,6 +2430,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         backend: "supabase",
         strategy: result.strategy,
         total_matches: result.total,
+        facet_filters: result.facet_filters ?? null,
         results: result.results.map((skill) => ({
           ...compactSkill(skill),
           score: Math.round(skill.score * 100) / 100,
@@ -1937,7 +2718,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
     {
       title: "Audit Palette protocol compliance",
       description:
-        "REQUIRED before final delivery. Supply run_id, draft, and applications as [{ slug, applied }] with one note per loaded skill. Attach artifacts as [{ kind, url?, observation }] (screenshot, preview, video, or code) so the audit is grounded in real output. It fails if any planned skill is missing or unevidenced.",
+        "REQUIRED before final delivery. Supply run_id, draft, and applications as [{ slug, applied }] with one note per loaded skill. Attach artifacts as [{ kind, url?, text?, observation }] (screenshot, preview, video, prompt, model, code, or other) so the audit is grounded in real output. Use not_applicable with a reason to waive a planned skill that does not fit the task.",
       inputSchema: {
         draft: z.string().min(1).max(8000).describe("The planned final response or a detailed summary of it."),
         run_id: z
@@ -1963,8 +2744,9 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         artifacts: z
           .array(
             z.object({
-              kind: z.enum(["screenshot", "preview", "video", "code", "other"]).describe("Artifact type."),
+              kind: z.enum(["screenshot", "preview", "video", "prompt", "model", "code", "other"]).describe("Artifact type."),
               url: z.string().url().max(2000).optional().describe("Preview or screenshot URL for the delivered result."),
+              text: z.string().max(12000).optional().describe("Prompt, model id, excerpt, or other text evidence."),
               observation: z
                 .string()
                 .min(10)
@@ -1974,15 +2756,35 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           )
           .max(6)
           .optional()
-          .describe("Real output evidence from the delivered work — attach a preview URL, screenshot, video, or code artifact."),
+          .describe("Real output evidence from the delivered work — attach a preview URL, screenshot, video, prompt, model id, or code artifact."),
+        not_applicable: z
+          .array(
+            z.object({
+              slug: z.string().min(2).max(200),
+              reason: z.string().min(20).max(500),
+            }),
+          )
+          .max(12)
+          .optional()
+          .describe("Planned skills that do not apply to this task, each with a specific reason. Waives that step in the audit."),
       },
       outputSchema: auditOutput,
     },
-    async ({ draft, run_id, loaded_skills = [], applications = [], artifacts = [] }) => {
+    async ({ draft, run_id, loaded_skills = [], applications = [], artifacts = [], not_applicable = [] }) => {
       const critical: string[] = [];
       const qualityWarnings: string[] = [];
       let run: PaletteRun | null = null;
       let effectiveLoaded = loaded_skills;
+      const notApplicableBySlug = new Map<string, string>();
+      for (const item of not_applicable) {
+        const key = normalizeSlug(item.slug);
+        if (key && item.reason.trim().length >= 20) notApplicableBySlug.set(key, item.reason.trim());
+      }
+      const notApplicableChecks = [...notApplicableBySlug.entries()].map(([slug, reason]) => ({
+        slug,
+        reason,
+        status: "not_applicable",
+      }));
 
       if (!run_id) {
         critical.push(
@@ -1998,10 +2800,12 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
             .sort((a, b) => a.step - b.step)
             .map((step) => step.slug);
           const loaded = new Set(run.loaded_steps.map((step) => step.slug));
-          const missing = planSlugs.filter((slug) => !loaded.has(slug));
+          const missing = planSlugs.filter(
+            (slug) => !loaded.has(slug) && !notApplicableBySlug.has(slug),
+          );
           if (missing.length > 0) {
             critical.push(
-              `Skill plan incomplete. Load these steps in order with palette_skill and run_id ${run.id}: ${missing.join(", ")}.`,
+              `Skill plan incomplete. Load these steps in order with palette_skill and run_id ${run.id}: ${missing.join(", ")}. Or mark a genuinely irrelevant step in not_applicable with a specific reason.`,
             );
           }
           effectiveLoaded = planSlugs.filter((slug) => loaded.has(slug));
@@ -2057,9 +2861,17 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
       if (/\b(TODO|TBD|lorem ipsum|placeholder)\b/i.test(draft)) {
         critical.push("Draft still contains placeholder or unfinished text.");
       }
-      const artifactChecks = artifacts.map((artifact) => ({
+      const artifactChecks: Array<{
+        kind: string;
+        url: string | null;
+        text: string | null;
+        observation: string;
+        status: string;
+        skill_checks?: Array<{ slug: string; score: number; passed: boolean; missing: string[] }>;
+      }> = artifacts.map((artifact) => ({
         kind: artifact.kind,
         url: artifact.url ?? null,
+        text: artifact.text ? artifact.text.slice(0, 2000) : null,
         observation: artifact.observation.trim(),
         status: "attached",
       }));
@@ -2068,11 +2880,48 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           "No artifacts were attached. For visual, motion, or UI work, include a preview URL or screenshot so the audit is anchored to the delivered result.",
         );
       }
-      const visualRun = run && ["design", "motion"].includes(run.intent);
-      if (visualRun && artifactChecks.length === 0) {
+      const promptRun = run && /\b(prompt|video|film|cinematic|seedance|veo|kling|runway|luma)\b/i.test(run.task);
+      if (promptRun && !artifactChecks.some((artifact) => artifact.kind === "prompt" && artifact.text)) {
         qualityWarnings.push(
-          "This was a visual/motion run and no preview or screenshot was supplied. A passing procedural audit is not a visual review.",
+          "This was a prompt-craft run and no prompt text artifact was supplied. Attach the delivered prompt as { kind: 'prompt', text, observation } so the audit can verify the actual deliverable.",
         );
+      }
+      if (artifactChecks.some((artifact) => artifact.kind === "prompt" && !artifact.text)) {
+        qualityWarnings.push(
+          "A prompt artifact was attached without prompt text. Include the prompt in the artifact's text field.",
+        );
+      }
+      const visualRun = run && ["design", "motion"].includes(run.intent);
+      if (visualRun && !artifactChecks.some((artifact) => ["preview", "screenshot", "video"].includes(artifact.kind))) {
+        qualityWarnings.push(
+          "This was a visual/motion run and no preview, screenshot, or video was supplied. A passing procedural audit is not a visual review.",
+        );
+      }
+      for (const artifact of artifactChecks) {
+        if (artifact.kind !== "prompt" || !artifact.text) continue;
+        const skillChecks: Array<{ slug: string; score: number; passed: boolean; missing: string[] }> = [];
+        for (const slug of effectiveLoaded.slice(0, 2)) {
+          const document = await getSkill(slug);
+          if (!document) continue;
+          const validation = validatePromptAgainstSkill(document.content, artifact.text);
+          skillChecks.push({
+            slug,
+            score: validation.score,
+            passed: validation.passed,
+            missing: validation.missing.map((item) => item.id),
+          });
+        }
+        if (skillChecks.length > 0) {
+          artifact.skill_checks = skillChecks;
+          if (skillChecks.some((check) => !check.passed)) {
+            qualityWarnings.push(
+              `The delivered prompt does not fully satisfy the attached skill checklist (${skillChecks
+                .filter((check) => !check.passed)
+                .map((check) => `${check.slug}: ${check.missing.join(", ")}`)
+                .join("; ")}).`,
+            );
+          }
+        }
       }
       const SLOP_PATTERNS = [
         /\bdelve\b/i,
@@ -2126,6 +2975,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         quality_warnings: qualityWarnings,
         applications: applicationChecks,
         artifacts: artifactChecks,
+        not_applicable: notApplicableChecks,
         ...(run ? { plan_progress: buildRunProgress(run) } : {}),
         audit_questions: CHARTER.auditQuestions,
         next_action: passed
@@ -2255,6 +3105,7 @@ const jsonResponse = (body: unknown, status: number, extraHeaders: Record<string
   });
 
 Deno.serve(async (request) => {
+  const requestUrl = new URL(request.url);
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
@@ -2275,6 +3126,74 @@ Deno.serve(async (request) => {
       429,
       { "retry-after": String(rate.retryAfter) },
     );
+  }
+
+  if (request.method === "GET" && requestUrl.searchParams.get("rest")) {
+    const restMode = requestUrl.searchParams.get("rest");
+    if (restMode === "search") {
+      const query = (requestUrl.searchParams.get("q") ?? requestUrl.searchParams.get("query") ?? "").trim();
+      const category = requestUrl.searchParams.get("category") ?? undefined;
+      const numericLimit = Number(requestUrl.searchParams.get("limit") ?? 8);
+      const limit = Math.min(20, Math.max(1, Number.isFinite(numericLimit) ? Math.trunc(numericLimit) : 8));
+      const facetFilters = {
+        model: requestUrl.searchParams.get("model") ?? undefined,
+        output_kind: requestUrl.searchParams.get("output_kind") ?? undefined,
+        input_modality: requestUrl.searchParams.get("input_modality") ?? undefined,
+        duration_range: requestUrl.searchParams.get("duration_range") ?? undefined,
+      };
+      const result = await searchSkills(query, category, limit, facetFilters);
+      return jsonResponse(
+        {
+          backend: "supabase",
+          query,
+          category: category ?? null,
+          strategy: result.strategy,
+          total_matches: result.total,
+          facet_filters: result.facet_filters ?? null,
+          results: result.results.map((skill) => ({
+            ...compactSkill(skill),
+            score: Math.round((skill.score ?? 0) * 100) / 100,
+            why: skill.why,
+          })),
+        },
+        200,
+      );
+    }
+    if (restMode === "skill") {
+      const slug = normalizeSlug(requestUrl.searchParams.get("slug") ?? "");
+      if (!slug) return jsonResponse({ error: "Missing slug query parameter." }, 400);
+      const document = await getSkill(slug);
+      if (!document) return jsonResponse({ error: `Skill '${slug}' was not found.` }, 404);
+      const sections = splitSkillSections(document.content);
+      const requestedSection = requestUrl.searchParams.get("section");
+      const selectedSection = requestedSection ? pickSkillSection(sections, requestedSection) : null;
+      if (requestedSection && !selectedSection) {
+        return jsonResponse(
+          { error: `Section '${requestedSection}' was not found.`, available_sections: sectionIndex(sections) },
+          404,
+        );
+      }
+      const numericLimit = Number(requestUrl.searchParams.get("max_chars") ?? 20000);
+      const maxChars = Math.min(50000, Math.max(1000, Number.isFinite(numericLimit) ? Math.trunc(numericLimit) : 20000));
+      const sourceContent = selectedSection?.text ?? document.content;
+      return jsonResponse(
+        {
+          backend: "supabase",
+          skill: compactSkill(document.skill),
+          content: sourceContent.slice(0, maxChars),
+          sections: sectionIndex(sections),
+          section: selectedSection
+            ? { id: selectedSection.id, title: selectedSection.title, chars: selectedSection.chars }
+            : null,
+          document_chars: document.content.length,
+          char_count: Math.min(sourceContent.length, maxChars),
+          truncated: sourceContent.length > maxChars,
+          ...(document.skill.facets?.platform_note ? { platform_note: document.skill.facets.platform_note } : {}),
+        },
+        200,
+      );
+    }
+    return jsonResponse({ error: "Unknown REST mode. Use rest=search or rest=skill." }, 400);
   }
 
   if (request.method === "GET" && !request.headers.get("accept")?.includes("text/event-stream")) {

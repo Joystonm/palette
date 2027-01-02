@@ -47,8 +47,8 @@ export async function onRequest(context: {
   const ip = context.request.headers.get("cf-connecting-ip") ?? "unknown";
   const userAgent = context.request.headers.get("user-agent") ?? "";
 
-  if (url.pathname.startsWith("/api/mcp")) {
-    if (rateLimited(`api:${ip}`, 120)) return tooMany(true);
+  if (url.pathname.startsWith("/api/")) {
+    if (rateLimited(`api:${ip}`, url.pathname.startsWith("/api/mcp") ? 120 : 180)) return tooMany(true);
   }
 
   if (url.pathname.startsWith("/skill-bundles/")) {
