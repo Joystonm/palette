@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowDown, ArrowRight } from "./Icons";
+import { DotField } from "./DotField";
 
 type Tile = {
   id: string;
@@ -160,6 +161,7 @@ export function Hero() {
       }}
     >
       <div className="hero__backdrop" aria-hidden="true">
+        <DotField className="hero__field" tone="dark" strength={1} maskSelector=".hero__title" />
         <div className="hero__glow" />
         <div className="hero__orbit hero__orbit--one" />
         <div className="hero__orbit hero__orbit--two" />

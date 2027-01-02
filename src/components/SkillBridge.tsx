@@ -1,6 +1,7 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { ArrowRight } from "./Icons";
 import { Reveal } from "./Reveal";
+import { DotField } from "./DotField";
 
 const CATEGORIES = [
   "Design",
@@ -27,6 +28,7 @@ export function SkillBridge() {
 
   return (
     <section className="section bridge" aria-labelledby="bridge-title" onPointerMove={handlePointerMove}>
+      <DotField className="bridge__field" tone="dark" strength={0.72} cell={12} />
       <div className="bridge__glow" aria-hidden="true" />
       <div className="shell bridge__inner">
         <Reveal>

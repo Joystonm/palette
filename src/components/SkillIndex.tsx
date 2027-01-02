@@ -199,6 +199,13 @@ export function SkillIndex({ standalone = false }: { standalone?: boolean }) {
   }, [query, category, availability, installOnly, sort]);
 
   useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get("skill");
+    if (!slug) return;
+    const match = data.skills.find((skill) => skill.slug === slug);
+    if (match) setSelected(match);
+  }, []);
+
+  useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "/" || selected) return;
       const target = event.target as HTMLElement | null;

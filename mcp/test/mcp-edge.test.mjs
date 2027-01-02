@@ -66,12 +66,45 @@ test("tools/list exposes the full Palette tool surface", async () => {
   assert.deepEqual(names, [
     "palette_audit",
     "palette_browse",
+    "palette_motion",
     "palette_rules",
     "palette_search",
     "palette_skill",
     "palette_start",
   ]);
   assert.ok(client.getInstructions?.().length > 100);
+});
+
+test("palette_motion exposes the Motion Kit library", async () => {
+  const overview = parse(await call("palette_motion"));
+  assert.equal(overview.backend, "motion-kit");
+  assert.equal(overview.totals.animations, 1092);
+  assert.equal(overview.totals.backdrops, 125);
+  assert.equal(overview.totals.fonts, 170);
+
+  const animations = parse(
+    await call("palette_motion", { kind: "animations", category: "text", limit: 5 }),
+  );
+  assert.equal(animations.kind, "animations");
+  assert.equal(animations.results.length, 5);
+  assert.ok(animations.total_matches > 5);
+
+  const detail = parse(
+    await call("palette_motion", {
+      kind: "animation",
+      id: animations.results[0].id,
+    }),
+  );
+  assert.ok(Array.isArray(detail.animation.keyframes));
+  assert.ok(detail.animation.keyframes.length > 0);
+
+  const backdrops = parse(await call("palette_motion", { kind: "backdrops", limit: 50 }));
+  assert.equal(backdrops.total, 125);
+  assert.equal(backdrops.results.length, 50);
+
+  const fonts = parse(await call("palette_motion", { kind: "fonts", limit: 5 }));
+  assert.equal(fonts.total, 170);
+  assert.equal(fonts.results.length, 5);
 });
 
 test("palette_rules returns the charter", async () => {

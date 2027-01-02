@@ -1,5 +1,6 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { Reveal } from "./Reveal";
+import { DotField } from "./DotField";
 
 const buildingBlocks = [
   {
@@ -41,6 +42,7 @@ export function AgentSkills() {
 
   return (
     <section className="section skills" id="skills" aria-labelledby="skills-title">
+      <DotField className="skills__field" tone="light" strength={0.42} cell={18} maskSelector=".skills__copy" />
       <div className="shell skills__grid">
         <div className="skills__copy">
           <Reveal>

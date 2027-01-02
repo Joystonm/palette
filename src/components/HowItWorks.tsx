@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Reveal } from "./Reveal";
+import { DotField } from "./DotField";
 
 const steps = [
   {
@@ -146,6 +147,7 @@ export function HowItWorks() {
 
   return (
     <section className="section process" id="process" aria-labelledby="process-title">
+      <DotField className="process__field" tone="light" strength={0.4} cell={18} maskSelector=".section-head" />
       <div className="shell">
         <Reveal className="section-head section-head--center">
           <p className="eyebrow">

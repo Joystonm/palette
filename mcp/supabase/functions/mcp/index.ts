@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { McpServer } from "npm:@modelcontextprotocol/sdk@1.32.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.32.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.24.1";
+import { MOTION_KIT } from "./motion-kit-data.ts";
 
 declare const Supabase: {
   ai: {
@@ -285,7 +286,8 @@ WORKFLOW:
 3. Load each planned skill one at a time with palette_skill and the same run_id. The server rejects out-of-order loads. Apply the current skill before requesting the next one.
 4. Apply the loaded instructions literally. If a skill conflicts with an explicit user request, follow the user and state the conflict.
 5. Before final delivery, call palette_audit with the same run_id, your draft, and one application note per loaded skill. The audit fails if any planned skill is missing or an application note does not reference the skill's instructions.
-6. Never claim to have used Palette unless you actually loaded every planned skill with palette_skill in this turn.`;
+6. Never claim to have used Palette unless you actually loaded every planned skill with palette_skill in this turn.
+7. For motion work, call palette_motion to search the Motion Kit animation curves, backdrops, and fonts. Motion Kit results are optional supplements to the skill plan and do not replace palette_skill.`;
 
 const METADATA_COLUMNS =
   "id,slug,name,summary,description,category,domain,niche,tags,link,install_command,has_full_skill,content_status,published";
@@ -580,11 +582,13 @@ const compactSkill = (skill: SkillMeta) => ({
   slug: skill.slug,
   name: skill.name,
   summary: skill.summary,
+  preview: (skill.description || skill.summary || "").trim().slice(0, 320),
   category: skill.category,
   domain: skill.domain,
   tags: skill.tags.slice(0, 8),
   contentStatus: skill.contentStatus,
   hasFullSkill: skill.hasFullSkill,
+  page_url: `https://palette-skills.pages.dev/skills?skill=${encodeURIComponent(skill.slug)}`,
 });
 
 async function recommendSkills(
@@ -1156,6 +1160,11 @@ function logEvent(event: PaletteEvent) {
   if (runtime?.waitUntil) runtime.waitUntil(promise);
 }
 
+const asStructured = (payload: unknown) =>
+  payload && typeof payload === "object" && !Array.isArray(payload)
+    ? { structuredContent: payload as Record<string, unknown> }
+    : {};
+
 const jsonResult = (payload: unknown) => ({
   content: [
     {
@@ -1163,6 +1172,7 @@ const jsonResult = (payload: unknown) => ({
       text: typeof payload === "string" ? payload : JSON.stringify(payload, null, 2),
     },
   ],
+  ...asStructured(payload),
 });
 
 const jsonError = (payload: unknown) => ({
@@ -1173,7 +1183,135 @@ const jsonError = (payload: unknown) => ({
       text: typeof payload === "string" ? payload : JSON.stringify(payload, null, 2),
     },
   ],
+  ...asStructured(payload),
 });
+
+const startOutput = z
+  .object({
+    protocol: z.string().optional(),
+    backend: z.string().optional(),
+    status: z.string().optional(),
+    task: z.string().optional(),
+    intent: z.string().optional(),
+    run_id: z.string().optional(),
+    sequence: z.array(z.unknown()).optional(),
+    plan: z.array(z.unknown()).optional(),
+    routing: z.unknown().optional(),
+    policy: z.unknown().optional(),
+    directive: z.string().optional(),
+    next_step: z.unknown().optional(),
+    candidates: z.array(z.unknown()).optional(),
+    recommended_skills: z.array(z.unknown()).optional(),
+    charter: z.unknown().optional(),
+    gate: z.unknown().optional(),
+    progress: z.unknown().optional(),
+    loading_protocol: z.string().optional(),
+    error: z.string().optional(),
+  })
+  .passthrough();
+
+const skillOutput = z
+  .object({
+    skill: z.unknown().optional(),
+    backend: z.string().optional(),
+    instructions: z.string().optional(),
+    checklist: z.unknown().optional(),
+    warning: z.string().optional(),
+    run_id: z.string().optional(),
+    status: z.string().optional(),
+    sequence: z.array(z.unknown()).optional(),
+    plan: z.array(z.unknown()).optional(),
+    gate: z.unknown().optional(),
+    progress: z.unknown().optional(),
+    application_contract: z.unknown().optional(),
+    next_step: z.string().optional(),
+    error: z.string().optional(),
+  })
+  .passthrough();
+
+const searchOutput = z
+  .object({
+    query: z.string().optional(),
+    category: z.string().nullable().optional(),
+    backend: z.string().optional(),
+    strategy: z.string().optional(),
+    total_matches: z.number().optional(),
+    results: z.array(z.unknown()).optional(),
+    next_step: z.string().optional(),
+  })
+  .passthrough();
+
+const browseOutput = z
+  .object({
+    protocol: z.string().optional(),
+    backend: z.string().optional(),
+    view: z.string().optional(),
+    total_skills: z.number().optional(),
+    categories: z.array(z.unknown()).optional(),
+    category: z.string().optional(),
+    domains: z.array(z.unknown()).optional(),
+    skills: z.array(z.unknown()).optional(),
+    query: z.string().optional(),
+    loading_protocol: z.string().optional(),
+    error: z.string().optional(),
+    usage: z.unknown().optional(),
+  })
+  .passthrough();
+
+const motionOutput = z
+  .object({
+    backend: z.string().optional(),
+    kind: z.string().optional(),
+    name: z.string().optional(),
+    version: z.string().optional(),
+    license: z.string().optional(),
+    note: z.string().optional(),
+    totals: z.unknown().optional(),
+    families: z.array(z.unknown()).optional(),
+    how_to_use: z.array(z.string()).optional(),
+    performance: z.unknown().optional(),
+    query: z.string().nullable().optional(),
+    category: z.string().nullable().optional(),
+    total_matches: z.number().optional(),
+    total: z.number().optional(),
+    returned: z.number().optional(),
+    results: z.array(z.unknown()).optional(),
+    animation: z.unknown().optional(),
+    family: z.string().optional(),
+    family_label: z.string().optional(),
+    kit: z.unknown().optional(),
+    preview: z.string().optional(),
+    next_step: z.string().optional(),
+    theme: z.string().optional(),
+    versions: z.string().optional(),
+    error: z.string().optional(),
+  })
+  .passthrough();
+
+const rulesOutput = z
+  .object({
+    charter: z.unknown().optional(),
+    backend: z.string().optional(),
+    note: z.string().optional(),
+  })
+  .passthrough();
+
+const auditOutput = z
+  .object({
+    passed: z.boolean().optional(),
+    status: z.string().optional(),
+    run_id: z.string().nullable().optional(),
+    loaded_skills: z.array(z.string()).optional(),
+    critical_issues: z.array(z.string()).optional(),
+    quality_warnings: z.array(z.string()).optional(),
+    applications: z.array(z.unknown()).optional(),
+    artifacts: z.array(z.unknown()).optional(),
+    plan_progress: z.unknown().optional(),
+    audit_questions: z.array(z.string()).optional(),
+    next_action: z.string().optional(),
+    note: z.string().optional(),
+  })
+  .passthrough();
 
 function buildServer(context: { clientHash?: string; userAgent?: string } = {}) {
   const baseMeta = {
@@ -1181,7 +1319,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
     user_agent: context.userAgent?.slice(0, 200) ?? null,
   };
   const server = new McpServer(
-    { name: "palette-mcp", version: "1.4.0" },
+    { name: "palette-mcp", version: "1.5.0" },
     { instructions: SERVER_INSTRUCTIONS },
   );
 
@@ -1214,6 +1352,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           .optional()
           .describe("How many skills the run plan should contain. Defaults to 3."),
       },
+      outputSchema: startOutput,
     },
     async ({ task, intent = "general", category, domain, limit = 3 }) => {
       if (category || domain) {
@@ -1401,6 +1540,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           .describe("The run_id returned by palette_start. Required for the load to count toward a run."),
         max_chars: z.number().int().min(1000).max(50000).optional().describe("Optional maximum characters to return. Defaults to 20000."),
       },
+      outputSchema: skillOutput,
     },
     async ({ slug, run_id, max_chars = 20000 }) => {
       const cleanSlug = normalizeSlug(slug);
@@ -1494,6 +1634,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           .describe("Optional category or domain filter, such as design, code, video, writing, research, security."),
         limit: z.number().int().min(1).max(20).optional().describe("Maximum number of results. Defaults to 8."),
       },
+      outputSchema: searchOutput,
     },
     async ({ query = "", category, limit = 8 }) => {
       const result = await searchSkills(query, category, limit);
@@ -1549,6 +1690,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           .optional()
           .describe("Maximum skills to return in the skills view. Defaults to 8."),
       },
+      outputSchema: browseOutput,
     },
     async ({ category, domain, query = "", limit = 8 }) => {
       const result = await browseSkills(category, domain, query, limit);
@@ -1578,11 +1720,209 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
     },
   );
 
+
+  server.registerTool(
+    "palette_motion",
+    {
+      title: "Browse the Palette Motion Kit",
+      description:
+        "Explore Palette's Motion Kit: 1,092 original animation curves, 125 procedural backdrops, and 170 open-source fonts. Use kind='overview' for counts, 'animations' to search a family, 'animation' with an id for the full keyframes, 'backdrops' to list scenes, or 'fonts' to compare typefaces.",
+      inputSchema: {
+        kind: z
+          .enum(["overview", "animations", "animation", "backdrops", "fonts", "guide"])
+          .optional()
+          .describe("What to browse. Defaults to overview. Use guide for Canvas 2D fallback and performance limits."),
+        query: z.string().max(200).optional().describe("Keyword filter."),
+        category: z
+          .string()
+          .max(64)
+          .optional()
+          .describe("Animation family (text, zoom, transition, shake, click, ui, overlay) or font category."),
+        id: z.string().max(120).optional().describe("Animation id when kind is 'animation'."),
+        limit: z.number().int().min(1).max(50).optional().describe("Maximum results. Defaults to 10."),
+      },
+      outputSchema: motionOutput,
+    },
+    async ({ kind = "overview", query = "", category, id, limit = 10 }) => {
+      const normalize = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+      const needle = query.trim().toLowerCase();
+      const familyKeys = Object.keys(MOTION_KIT.categories);
+      const familyLabels: Record<string, string> = {
+        text: "Text",
+        zoom: "Zoom",
+        transition: "Transitions",
+        shake: "Shake & drift",
+        click: "Clicks",
+        ui: "Interface",
+        overlay: "Overlays",
+      };
+      const allCurves = familyKeys.flatMap((family) =>
+        (MOTION_KIT.categories[family] ?? []).map((curve) => ({ family, curve })),
+      );
+
+      if (kind === "animation") {
+        if (!id) {
+          return jsonError({
+            error: "Pass id with kind='animation' to load a curve.",
+            example_ids: allCurves.slice(0, 5).map(({ curve }) => curve.id),
+          });
+        }
+        const wanted = normalize(id);
+        const found = allCurves.find(
+          ({ family, curve }) =>
+            (!category || normalize(category) === normalize(family)) &&
+            (normalize(curve.id) === wanted || normalize(curve.name) === wanted),
+        );
+        if (!found) {
+          return jsonError({
+            error: `Animation '${id}' was not found.`,
+            available_categories: familyKeys,
+            hint: "Call palette_motion with kind='animations' to search available ids.",
+          });
+        }
+        return jsonResult({
+          backend: "motion-kit",
+          kit: { name: MOTION_KIT.name, version: MOTION_KIT.version, license: MOTION_KIT.license },
+          family: found.family,
+          family_label: familyLabels[found.family] ?? found.family,
+          animation: found.curve,
+          preview: "https://palette-skills.pages.dev/motion-kit",
+        });
+      }
+
+      if (kind === "animations") {
+        const targetFamilies = category
+          ? familyKeys.filter((key) => key === normalize(category))
+          : familyKeys;
+        if (category && targetFamilies.length === 0) {
+          return jsonError({
+            error: `Unknown animation family '${category}'.`,
+            available_categories: familyKeys,
+          });
+        }
+        const pool = allCurves.filter(({ family, curve }) => {
+          if (!targetFamilies.includes(family)) return false;
+          if (!needle) return true;
+          return `${family} ${familyLabels[family] ?? ""} ${curve.id} ${curve.name} ${curve.group ?? ""} ${curve.source ?? ""}`
+            .toLowerCase()
+            .includes(needle);
+        });
+        const results = pool.slice(0, limit).map(({ family, curve }) => {
+          const { keyframes, ...rest } = curve;
+          return {
+            family,
+            family_label: familyLabels[family] ?? family,
+            ...rest,
+            keyframe_count: Array.isArray(keyframes) ? keyframes.length : 0,
+          };
+        });
+        return jsonResult({
+          backend: "motion-kit",
+          kind: "animations",
+          query: query || null,
+          category: category ?? null,
+          total_matches: pool.length,
+          returned: results.length,
+          results,
+          next_step:
+            "Call palette_motion with kind='animation' and the animation id for its full keyframes and easing.",
+        });
+      }
+
+      if (kind === "guide") {
+        return jsonResult({
+          backend: "motion-kit",
+          kind: "guide",
+          performance: {
+            canvas2d_fallback:
+              "Use Canvas 2D for grids, dots, halftone, contour lines, and typographic overlays. Reach for WebGL only when you need a real perspective field, thousands of particles, or shader lighting — and keep a Canvas 2D or static fallback.",
+            budgets: [
+              "Animate no more than one or two large backdrop canvases at once.",
+              "Pause off-screen canvases with IntersectionObserver; cap DPR at 2 for small canvases and 1 above ~2M pixels.",
+              "Prefer requestAnimationFrame with a 30–60fps throttle and a static frame under prefers-reduced-motion.",
+              "For 125 catalog previews, render once on demand rather than starting 125 animation loops.",
+            ],
+            overlays: [
+              "Build video overlays on a fixed 1920×1080 stage and scale it with CSS transform.",
+              "Use Canvas 2D for lower thirds, callouts, cursor marks, and kinetic type; use DOM/CSS when text selection or crisp scaling matters.",
+              "Export by replaying the composition at a fixed time step, not by recording the live preview.",
+            ],
+          },
+          related: "Call palette_start for design or motion tasks and load the returned skills before building.",
+        });
+      }
+
+      if (kind === "backdrops") {
+        const pool = MOTION_KIT.backdrops.filter((name) => !needle || name.includes(needle));
+        return jsonResult({
+          backend: "motion-kit",
+          kind: "backdrops",
+          query: query || null,
+          total: pool.length,
+          returned: Math.min(pool.length, limit),
+          results: pool.slice(0, limit),
+          theme:
+            "Paper, Ink, Cobalt, Butter, Terracotta, Sage — the same palette as the Palette homepage.",
+          preview: "https://palette-skills.pages.dev/motion-kit",
+        });
+      }
+
+      if (kind === "fonts") {
+        const fontCategory = category?.trim().toLowerCase();
+        const pool = MOTION_KIT.fonts.filter((font) => {
+          if (fontCategory && font.category.toLowerCase() !== fontCategory) return false;
+          if (!needle) return true;
+          return `${font.family} ${font.category} ${font.usedBy ?? ""} ${font.license}`
+            .toLowerCase()
+            .includes(needle);
+        });
+        return jsonResult({
+          backend: "motion-kit",
+          kind: "fonts",
+          query: query || null,
+          category: category ?? null,
+          total: pool.length,
+          returned: Math.min(pool.length, limit),
+          results: pool.slice(0, limit),
+          versions: "170 open-source fonts, OFL 1.1 or Apache 2.0.",
+        });
+      }
+
+      return jsonResult({
+        backend: "motion-kit",
+        kind: "overview",
+        name: MOTION_KIT.name,
+        version: MOTION_KIT.version,
+        license: MOTION_KIT.license,
+        note: MOTION_KIT.note,
+        totals: {
+          animations: allCurves.length,
+          families: familyKeys.length,
+          backdrops: MOTION_KIT.backdrops.length,
+          fonts: MOTION_KIT.fonts.length,
+        },
+        families: familyKeys.map((key) => ({
+          key,
+          label: familyLabels[key] ?? key,
+          count: MOTION_KIT.categories[key]?.length ?? 0,
+        })),
+        how_to_use: [
+          "kind='animations' with query or category to find an animation id.",
+          "kind='animation' with id to get the full keyframes and easing.",
+          "kind='backdrops' or kind='fonts' to browse visuals and type.",
+          "kind='guide' for Canvas 2D fallback and performance budgets.",
+        ],
+        preview: "https://palette-skills.pages.dev/motion-kit",
+      });
+    },
+  );
+
   server.registerTool(
     "palette_rules",
     {
       title: "Read the Palette charter",
       description: "Read the Palette quality bar and operating protocol.",
+      outputSchema: rulesOutput,
     },
     async () =>
       jsonResult({
@@ -1597,7 +1937,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
     {
       title: "Audit Palette protocol compliance",
       description:
-        "REQUIRED before final delivery. Supply the run_id, your draft, and one application note per loaded skill. The audit fails if any planned skill is missing, loaded out of order, or not evidenced in the work.",
+        "REQUIRED before final delivery. Supply run_id, draft, and applications as [{ slug, applied }] with one note per loaded skill. Attach artifacts as [{ kind, url?, observation }] (screenshot, preview, video, or code) so the audit is grounded in real output. It fails if any planned skill is missing or unevidenced.",
       inputSchema: {
         draft: z.string().min(1).max(8000).describe("The planned final response or a detailed summary of it."),
         run_id: z
@@ -1620,9 +1960,25 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           .max(12)
           .optional()
           .describe("One note per loaded skill explaining how its instructions changed the draft."),
+        artifacts: z
+          .array(
+            z.object({
+              kind: z.enum(["screenshot", "preview", "video", "code", "other"]).describe("Artifact type."),
+              url: z.string().url().max(2000).optional().describe("Preview or screenshot URL for the delivered result."),
+              observation: z
+                .string()
+                .min(10)
+                .max(1000)
+                .describe("What this artifact shows and what the reviewer should inspect."),
+            }),
+          )
+          .max(6)
+          .optional()
+          .describe("Real output evidence from the delivered work — attach a preview URL, screenshot, video, or code artifact."),
       },
+      outputSchema: auditOutput,
     },
-    async ({ draft, run_id, loaded_skills = [], applications = [] }) => {
+    async ({ draft, run_id, loaded_skills = [], applications = [], artifacts = [] }) => {
       const critical: string[] = [];
       const qualityWarnings: string[] = [];
       let run: PaletteRun | null = null;
@@ -1701,6 +2057,23 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
       if (/\b(TODO|TBD|lorem ipsum|placeholder)\b/i.test(draft)) {
         critical.push("Draft still contains placeholder or unfinished text.");
       }
+      const artifactChecks = artifacts.map((artifact) => ({
+        kind: artifact.kind,
+        url: artifact.url ?? null,
+        observation: artifact.observation.trim(),
+        status: "attached",
+      }));
+      if (artifactChecks.length === 0) {
+        qualityWarnings.push(
+          "No artifacts were attached. For visual, motion, or UI work, include a preview URL or screenshot so the audit is anchored to the delivered result.",
+        );
+      }
+      const visualRun = run && ["design", "motion"].includes(run.intent);
+      if (visualRun && artifactChecks.length === 0) {
+        qualityWarnings.push(
+          "This was a visual/motion run and no preview or screenshot was supplied. A passing procedural audit is not a visual review.",
+        );
+      }
       const SLOP_PATTERNS = [
         /\bdelve\b/i,
         /\bin today's fast-paced\b/i,
@@ -1740,6 +2113,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           passed,
           critical_issues: critical.length,
           quality_warnings: qualityWarnings.length,
+          artifacts: artifactChecks.length,
           run_id: run?.id ?? run_id ?? null,
         },
       });
@@ -1751,6 +2125,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         critical_issues: critical,
         quality_warnings: qualityWarnings,
         applications: applicationChecks,
+        artifacts: artifactChecks,
         ...(run ? { plan_progress: buildRunProgress(run) } : {}),
         audit_questions: CHARTER.auditQuestions,
         next_action: passed

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ComponentType, type CSSProperties } f
 import { createPortal } from "react-dom";
 import { CloseIcon, PlusIcon } from "./Icons";
 import { Reveal } from "./Reveal";
+import { DotField } from "./DotField";
+import { HalftoneMark } from "./HalftoneMark";
 import { CodeArt, DesignArt, MotionArt, StoryArt, ThinkingArt, TypeArt } from "../art/ArtPlates";
 
 type FilterId = "all" | "design" | "story" | "motion" | "code" | "thinking";
@@ -280,6 +282,8 @@ export function Gallery({ onOpenDetail }: GalleryProps) {
 
   return (
     <section ref={sectionRef} className="section gallery" id="library" aria-labelledby="gallery-title">
+      <DotField className="gallery__field" tone="light" strength={0.58} cell={18} maskSelector=".gallery__head" />
+      <HalftoneMark letter="✦" className="gallery__mark" />
       <div className="shell">
         <div className="gallery__head">
           <Reveal>

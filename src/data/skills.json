@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2027-01-01T07:18:04.263Z",
+  "generatedAt": "2027-01-02T09:10:37.162Z",
   "attribution": "A curated skill collection for Palette. Each skill remains the work of its creator.",
   "totals": {
-    "all": 4118,
-    "withFullSkill": 4118
+    "all": 4125,
+    "withFullSkill": 4125
   },
   "categories": [
     {
       "id": "all",
       "label": "All skills",
-      "count": 4118
+      "count": 4125
     },
     {
       "id": "design",
@@ -19,7 +19,7 @@
     {
       "id": "video",
       "label": "Motion",
-      "count": 262
+      "count": 269
     },
     {
       "id": "code",
@@ -47656,6 +47656,53 @@
       "bundle": 23
     },
     {
+      "id": "motion-canvas-2d-fallback",
+      "slug": "motion-canvas-2d-fallback",
+      "name": "Motion Canvas 2D Fallback",
+      "summary": "Downgrade procedural motion to Canvas 2D with clear performance budgets.",
+      "description": "A decision guide and performance contract for Canvas 2D motion: when to skip WebGL, DPR caps, offscreen loops, thumbnail strategy, reduced-motion stills, and Palette colour discipline.",
+      "category": "video",
+      "domain": "Motion Graphics",
+      "niche": "Motion Graphics",
+      "link": null,
+      "installCommand": null,
+      "tags": [
+        "motion",
+        "performance",
+        "canvas-2d",
+        "webgl",
+        "fallback",
+        "procedural-backgrounds"
+      ],
+      "hasFullSkill": true,
+      "contentStatus": "downloaded",
+      "bundle": 23
+    },
+    {
+      "id": "motion-cursor-click-graphics",
+      "slug": "motion-cursor-click-graphics",
+      "name": "Motion Cursor and Click Graphics",
+      "summary": "Make clicks, drags, and keyboard actions obvious in screen recordings.",
+      "description": "A cursor and click-graphic kit for software demos with pulse timing, selection boxes, drag trails, keyboard chips, and Canvas 2D rendering guidance.",
+      "category": "video",
+      "domain": "Motion Graphics",
+      "niche": "Motion Graphics",
+      "link": null,
+      "installCommand": null,
+      "tags": [
+        "motion",
+        "graphics",
+        "cursor",
+        "clicks",
+        "screen-recording",
+        "video",
+        "canvas-2d"
+      ],
+      "hasFullSkill": true,
+      "contentStatus": "downloaded",
+      "bundle": 23
+    },
+    {
       "id": "motion-design",
       "slug": "motion-design",
       "name": "motion-design",
@@ -47755,6 +47802,54 @@
       "bundle": 23
     },
     {
+      "id": "motion-kinetic-type",
+      "slug": "motion-kinetic-type",
+      "name": "Motion Kinetic Type",
+      "summary": "Animate typography for title sequences, social video, ads, and sound-off explainers.",
+      "description": "A reading-first approach to kinetic typography: line breaks, timing, emphasis, composition, and one-motion-idea rules for video and social.",
+      "category": "video",
+      "domain": "Motion Graphics",
+      "niche": "Motion Graphics",
+      "link": null,
+      "installCommand": null,
+      "tags": [
+        "motion",
+        "graphics",
+        "kinetic-type",
+        "typography",
+        "video",
+        "titles",
+        "canvas-2d"
+      ],
+      "hasFullSkill": true,
+      "contentStatus": "downloaded",
+      "bundle": 23
+    },
+    {
+      "id": "motion-lower-thirds",
+      "slug": "motion-lower-thirds",
+      "name": "Motion Lower Thirds",
+      "summary": "Design and animate lower thirds that identify speakers cleanly and pace themselves with speech.",
+      "description": "A compact layout and motion system for interview, demo, podcast, and social-video lower thirds, including timing curves, Canvas 2D fallback, and safe-zone checks.",
+      "category": "video",
+      "domain": "Motion Graphics",
+      "niche": "Motion Graphics",
+      "link": null,
+      "installCommand": null,
+      "tags": [
+        "motion",
+        "graphics",
+        "lower-thirds",
+        "video",
+        "overlay",
+        "ident",
+        "canvas-2d"
+      ],
+      "hasFullSkill": true,
+      "contentStatus": "downloaded",
+      "bundle": 23
+    },
+    {
       "id": "motion-patterns-affaan-m-ecc",
       "slug": "motion-patterns-affaan-m-ecc",
       "name": "motion-patterns",
@@ -47789,6 +47884,78 @@
         "prompt",
         "video",
         "writer"
+      ],
+      "hasFullSkill": true,
+      "contentStatus": "downloaded",
+      "bundle": 23
+    },
+    {
+      "id": "motion-title-cards",
+      "slug": "motion-title-cards",
+      "name": "Motion Title Cards",
+      "summary": "Build title cards and openers as a three-beat shot: frame, reveal, hold.",
+      "description": "A practical system for episode openers, section titles, brand reveals, and social-video title cards with timing, hierarchy, and composition rules.",
+      "category": "video",
+      "domain": "Motion Graphics",
+      "niche": "Motion Graphics",
+      "link": null,
+      "installCommand": null,
+      "tags": [
+        "motion",
+        "graphics",
+        "title-cards",
+        "video",
+        "opener",
+        "kinetic-type",
+        "canvas-2d"
+      ],
+      "hasFullSkill": true,
+      "contentStatus": "downloaded",
+      "bundle": 23
+    },
+    {
+      "id": "motion-video-callouts",
+      "slug": "motion-video-callouts",
+      "name": "Motion Video Callouts",
+      "summary": "Design callouts and annotations that point to a feature without covering it.",
+      "description": "A motion and layout system for tutorial and product-demo callouts with leader lines, spotlight cards, rail chips, sequencing, and Canvas 2D fallback.",
+      "category": "video",
+      "domain": "Motion Graphics",
+      "niche": "Motion Graphics",
+      "link": null,
+      "installCommand": null,
+      "tags": [
+        "motion",
+        "graphics",
+        "callouts",
+        "video",
+        "tutorial",
+        "annotation",
+        "canvas-2d"
+      ],
+      "hasFullSkill": true,
+      "contentStatus": "downloaded",
+      "bundle": 23
+    },
+    {
+      "id": "motion-video-overlays",
+      "slug": "motion-video-overlays",
+      "name": "Motion Video Overlays",
+      "summary": "Build cohesive overlay systems for talking-head footage, product demos, and social explainers.",
+      "description": "A repeatable visual language for stat cards, chapter markers, progress rails, speaker idents, and overlay timing that stays consistent across an edit.",
+      "category": "video",
+      "domain": "Motion Graphics",
+      "niche": "Motion Graphics",
+      "link": null,
+      "installCommand": null,
+      "tags": [
+        "motion",
+        "graphics",
+        "overlays",
+        "video",
+        "data",
+        "video-overlays",
+        "canvas-2d"
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
@@ -48358,7 +48525,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 23
+      "bundle": 24
     },
     {
       "id": "n8n-code-javascript",
@@ -48378,7 +48545,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 23
+      "bundle": 24
     },
     {
       "id": "n8n-code-python",
@@ -48398,7 +48565,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 23
+      "bundle": 24
     },
     {
       "id": "n8n-expression-syntax",
@@ -48419,7 +48586,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 23
+      "bundle": 24
     },
     {
       "id": "n8n-mcp-tools-expert",
@@ -48440,7 +48607,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 23
+      "bundle": 24
     },
     {
       "id": "n8n-node-configuration",
@@ -48461,7 +48628,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 23
+      "bundle": 24
     },
     {
       "id": "n8n-validation-expert",
@@ -48482,7 +48649,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 23
+      "bundle": 24
     },
     {
       "id": "n8n-workflow-patterns-davila7-claude-code-templates",
@@ -50365,7 +50532,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 24
+      "bundle": 25
     },
     {
       "id": "offers",
@@ -50384,7 +50551,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 24
+      "bundle": 25
     },
     {
       "id": "office-hours",
@@ -50404,7 +50571,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 24
+      "bundle": 25
     },
     {
       "id": "ogilvy",
@@ -50423,7 +50590,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 24
+      "bundle": 25
     },
     {
       "id": "oil-motion",
@@ -50443,7 +50610,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 24
+      "bundle": 25
     },
     {
       "id": "okf-open-knowledge-format",
@@ -50464,7 +50631,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 24
+      "bundle": 25
     },
     {
       "id": "okta-attack",
@@ -50484,7 +50651,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 24
+      "bundle": 25
     },
     {
       "id": "omero-integration",
@@ -52373,7 +52540,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 25
+      "bundle": 26
     },
     {
       "id": "paste-image",
@@ -52393,7 +52560,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 25
+      "bundle": 26
     },
     {
       "id": "patching-bugs",
@@ -52413,7 +52580,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 25
+      "bundle": 26
     },
     {
       "id": "patent",
@@ -52432,7 +52599,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 25
+      "bundle": 26
     },
     {
       "id": "patent-draft-agent",
@@ -52453,7 +52620,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 25
+      "bundle": 26
     },
     {
       "id": "patentfig",
@@ -52472,7 +52639,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 25
+      "bundle": 26
     },
     {
       "id": "pathml",
@@ -52491,7 +52658,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 25
+      "bundle": 26
     },
     {
       "id": "pathogen-variant-surveillance",
@@ -54391,7 +54558,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 26
+      "bundle": 27
     },
     {
       "id": "playwright-java",
@@ -54411,7 +54578,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 26
+      "bundle": 27
     },
     {
       "id": "playwright-skill-davila7-claude-code-templates",
@@ -54430,7 +54597,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 26
+      "bundle": 27
     },
     {
       "id": "plotly",
@@ -54449,7 +54616,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 26
+      "bundle": 27
     },
     {
       "id": "plugin-creator",
@@ -54469,7 +54636,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 26
+      "bundle": 27
     },
     {
       "id": "plugin-forge",
@@ -54489,7 +54656,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 26
+      "bundle": 27
     },
     {
       "id": "plugin-settings",
@@ -54509,7 +54676,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 26
+      "bundle": 27
     },
     {
       "id": "plugin-structure",
@@ -56423,7 +56590,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 27
+      "bundle": 28
     },
     {
       "id": "premium-web-design",
@@ -56443,7 +56610,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 27
+      "bundle": 28
     },
     {
       "id": "prepare-regression",
@@ -56463,7 +56630,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 27
+      "bundle": 28
     },
     {
       "id": "pricewin-travel-search",
@@ -56484,7 +56651,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 27
+      "bundle": 28
     },
     {
       "id": "pricing",
@@ -56503,7 +56670,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 27
+      "bundle": 28
     },
     {
       "id": "pricing-page",
@@ -56523,7 +56690,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 27
+      "bundle": 28
     },
     {
       "id": "pricing-strategist",
@@ -56543,7 +56710,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 27
+      "bundle": 28
     },
     {
       "id": "pricing-strategy-davila7-claude-code-templates",
@@ -58421,7 +58588,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 28
+      "bundle": 29
     },
     {
       "id": "prompt-library",
@@ -58441,7 +58608,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 28
+      "bundle": 29
     },
     {
       "id": "prompt-optimizer",
@@ -58461,7 +58628,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 28
+      "bundle": 29
     },
     {
       "id": "property-based-testing",
@@ -58482,7 +58649,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 28
+      "bundle": 29
     },
     {
       "id": "prospecting",
@@ -58501,7 +58668,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 28
+      "bundle": 29
     },
     {
       "id": "protect-mcp-setup",
@@ -58522,7 +58689,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 28
+      "bundle": 29
     },
     {
       "id": "protobuf-grpc-api-review",
@@ -58543,7 +58710,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 28
+      "bundle": 29
     },
     {
       "id": "protocol-reverse-engineering",
@@ -60428,7 +60595,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 29
+      "bundle": 30
     },
     {
       "id": "quarkus-tdd-affaan-m-ecc-2",
@@ -60447,7 +60614,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 29
+      "bundle": 30
     },
     {
       "id": "quarkus-verification-affaan-m-ecc-2",
@@ -60466,7 +60633,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 29
+      "bundle": 30
     },
     {
       "id": "quasi-coder",
@@ -60486,7 +60653,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 29
+      "bundle": 30
     },
     {
       "id": "quote-grounded-answer",
@@ -60507,7 +60674,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 29
+      "bundle": 30
     },
     {
       "id": "qutip",
@@ -60526,7 +60693,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 29
+      "bundle": 30
     },
     {
       "id": "ra-qm-skills",
@@ -60546,7 +60713,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 29
+      "bundle": 30
     },
     {
       "id": "race-rigs",
@@ -62450,7 +62617,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 30
+      "bundle": 31
     },
     {
       "id": "reflect-alirezarezvani-claude-skills",
@@ -62469,7 +62636,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 30
+      "bundle": 31
     },
     {
       "id": "reflection-to-action",
@@ -62489,7 +62656,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 30
+      "bundle": 31
     },
     {
       "id": "refract-liquid-glass",
@@ -62510,7 +62677,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 30
+      "bundle": 31
     },
     {
       "id": "refract-rain-glass",
@@ -62531,7 +62698,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 30
+      "bundle": 31
     },
     {
       "id": "reframe",
@@ -62550,7 +62717,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 30
+      "bundle": 31
     },
     {
       "id": "regex-vs-llm-structured-text-affaan-m-ecc-2",
@@ -62569,7 +62736,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 30
+      "bundle": 31
     },
     {
       "id": "regression-hunt",
@@ -64450,7 +64617,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 31
+      "bundle": 32
     },
     {
       "id": "review-video-scenes",
@@ -64470,7 +64637,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 31
+      "bundle": 32
     },
     {
       "id": "review-walkthrough",
@@ -64490,7 +64657,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 31
+      "bundle": 32
     },
     {
       "id": "reviewing-oracle-to-postgres-migration",
@@ -64511,7 +64678,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 31
+      "bundle": 32
     },
     {
       "id": "revops",
@@ -64530,7 +64697,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 31
+      "bundle": 32
     },
     {
       "id": "rex-claude",
@@ -64550,7 +64717,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 31
+      "bundle": 32
     },
     {
       "id": "rfp-responder",
@@ -64570,7 +64737,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 31
+      "bundle": 32
     },
     {
       "id": "rhino3d-scripts",
@@ -66460,7 +66627,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 32
+      "bundle": 33
     },
     {
       "id": "scientific-schematics-davila7-claude-code-templates",
@@ -66480,7 +66647,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 32
+      "bundle": 33
     },
     {
       "id": "scientific-slides-davila7-claude-code-templates",
@@ -66500,7 +66667,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 32
+      "bundle": 33
     },
     {
       "id": "scientific-thinking-literature-review-affaan-m-ecc",
@@ -66519,7 +66686,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 32
+      "bundle": 33
     },
     {
       "id": "scientific-thinking-scholar-evaluation-affaan-m-ecc",
@@ -66538,7 +66705,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 32
+      "bundle": 33
     },
     {
       "id": "scientific-visualization-davila7-claude-code-templates",
@@ -66558,7 +66725,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 32
+      "bundle": 33
     },
     {
       "id": "scientific-writing-davila7-claude-code-templates",
@@ -66578,7 +66745,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 32
+      "bundle": 33
     },
     {
       "id": "scikit-bio",
@@ -68467,7 +68634,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 33
+      "bundle": 34
     },
     {
       "id": "setup-deploy",
@@ -68487,7 +68654,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 33
+      "bundle": 34
     },
     {
       "id": "setup-gbrain",
@@ -68507,7 +68674,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 33
+      "bundle": 34
     },
     {
       "id": "setup-matt-pocock-skills",
@@ -68527,7 +68694,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 33
+      "bundle": 34
     },
     {
       "id": "setup-my-iq",
@@ -68548,7 +68715,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 33
+      "bundle": 34
     },
     {
       "id": "setup-pstack-backnotprop-pstack",
@@ -68567,7 +68734,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 33
+      "bundle": 34
     },
     {
       "id": "setup-team",
@@ -68587,7 +68754,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 33
+      "bundle": 34
     },
     {
       "id": "setup-ts-deep-modules",
@@ -70457,7 +70624,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 34
+      "bundle": 35
     },
     {
       "id": "smell",
@@ -70476,7 +70643,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 34
+      "bundle": 35
     },
     {
       "id": "sms",
@@ -70495,7 +70662,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 34
+      "bundle": 35
     },
     {
       "id": "smtp-penetration-testing",
@@ -70516,7 +70683,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 34
+      "bundle": 35
     },
     {
       "id": "snowflake-development",
@@ -70536,7 +70703,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 34
+      "bundle": 35
     },
     {
       "id": "snowflake-semanticview",
@@ -70556,7 +70723,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 34
+      "bundle": 35
     },
     {
       "id": "soc2-audit-prep",
@@ -70577,7 +70744,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 34
+      "bundle": 35
     },
     {
       "id": "soc2-compliance",
@@ -72476,7 +72643,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 35
+      "bundle": 36
     },
     {
       "id": "stop-slop",
@@ -72496,7 +72663,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 35
+      "bundle": 36
     },
     {
       "id": "storage-analyzer",
@@ -72516,7 +72683,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 35
+      "bundle": 36
     },
     {
       "id": "story-lifecycle",
@@ -72536,7 +72703,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 35
+      "bundle": 36
     },
     {
       "id": "story-track",
@@ -72556,7 +72723,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 35
+      "bundle": 36
     },
     {
       "id": "storyboard-sheet",
@@ -72576,7 +72743,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 35
+      "bundle": 36
     },
     {
       "id": "strategic-alignment",
@@ -72596,7 +72763,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 35
+      "bundle": 36
     },
     {
       "id": "strategic-compact-affaan-m-ecc-6",
@@ -74490,7 +74657,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 36
+      "bundle": 37
     },
     {
       "id": "team-composition-analysis",
@@ -74511,7 +74678,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 36
+      "bundle": 37
     },
     {
       "id": "team-composition-patterns",
@@ -74532,7 +74699,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 36
+      "bundle": 37
     },
     {
       "id": "tech-debt-tracker",
@@ -74553,7 +74720,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 36
+      "bundle": 37
     },
     {
       "id": "tech-green-dark-mode-modern",
@@ -74574,7 +74741,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 36
+      "bundle": 37
     },
     {
       "id": "tech-resume-optimizer",
@@ -74595,7 +74762,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 36
+      "bundle": 37
     },
     {
       "id": "tech-stack-evaluator",
@@ -74616,7 +74783,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 36
+      "bundle": 37
     },
     {
       "id": "tech-talk-slide-craft",
@@ -76509,7 +76676,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 37
+      "bundle": 38
     },
     {
       "id": "trade-performance-coach",
@@ -76530,7 +76697,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 37
+      "bundle": 38
     },
     {
       "id": "tradeoff-analysis",
@@ -76550,7 +76717,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 37
+      "bundle": 38
     },
     {
       "id": "trader-memory-core",
@@ -76571,7 +76738,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 37
+      "bundle": 38
     },
     {
       "id": "trading-skills-navigator",
@@ -76591,7 +76758,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 37
+      "bundle": 38
     },
     {
       "id": "trading-strategy-auditor",
@@ -76612,7 +76779,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 37
+      "bundle": 38
     },
     {
       "id": "trailer-pipeline",
@@ -76632,7 +76799,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 37
+      "bundle": 38
     },
     {
       "id": "trailmark",
@@ -78542,7 +78709,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 38
+      "bundle": 39
     },
     {
       "id": "user-personas",
@@ -78562,7 +78729,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 38
+      "bundle": 39
     },
     {
       "id": "user-research-skill",
@@ -78581,7 +78748,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 38
+      "bundle": 39
     },
     {
       "id": "user-segmentation",
@@ -78601,7 +78768,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 38
+      "bundle": 39
     },
     {
       "id": "user-stories",
@@ -78621,7 +78788,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 38
+      "bundle": 39
     },
     {
       "id": "user-story-delivery",
@@ -78642,7 +78809,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 38
+      "bundle": 39
     },
     {
       "id": "user-story-implementer",
@@ -78663,7 +78830,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 38
+      "bundle": 39
     },
     {
       "id": "user-story-reviewer",
@@ -80536,7 +80703,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 39
+      "bundle": 40
     },
     {
       "id": "wealthville-pool-scoring",
@@ -80557,7 +80724,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 39
+      "bundle": 40
     },
     {
       "id": "web-artifacts-builder-anthropics-skills",
@@ -80578,7 +80745,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 39
+      "bundle": 40
     },
     {
       "id": "web-bot-auth",
@@ -80599,7 +80766,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 39
+      "bundle": 40
     },
     {
       "id": "web-component-design",
@@ -80619,7 +80786,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 39
+      "bundle": 40
     },
     {
       "id": "web-design",
@@ -80638,7 +80805,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 39
+      "bundle": 40
     },
     {
       "id": "web-design-guidelines-vercel-labs-agent-skills",
@@ -80659,7 +80826,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 39
+      "bundle": 40
     },
     {
       "id": "web-design-reviewer",
@@ -82532,7 +82699,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 40
+      "bundle": 41
     },
     {
       "id": "x-research-skill",
@@ -82552,7 +82719,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 40
+      "bundle": 41
     },
     {
       "id": "x-skills",
@@ -82573,7 +82740,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 40
+      "bundle": 41
     },
     {
       "id": "x-twitter-growth-alirezarezvani-claude-skills",
@@ -82592,7 +82759,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 40
+      "bundle": 41
     },
     {
       "id": "x-twitter-scraper-davila7-claude-code-templates",
@@ -82612,7 +82779,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 40
+      "bundle": 41
     },
     {
       "id": "x402",
@@ -82631,7 +82798,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 40
+      "bundle": 41
     },
     {
       "id": "xlsx-davila7-claude-code-templates",
@@ -82651,7 +82818,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 40
+      "bundle": 41
     },
     {
       "id": "xlsx-official",

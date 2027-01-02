@@ -4,12 +4,13 @@ import { ArrowUpRight, CloseIcon, CoffeeIcon, MenuIcon } from "./Icons";
 const links = [
   { label: "Explore", href: "#library", id: "library" },
   { label: "Skills", href: "/skills", id: "skills" },
+  { label: "Motion kit", href: "/motion-kit", id: "motion" },
   { label: "MCP", href: "/mcp", id: "mcp" },
 ];
 
 type NavProps = {
   standalone?: boolean;
-  currentPage?: "home" | "skills" | "mcp";
+  currentPage?: "home" | "skills" | "mcp" | "motion";
 };
 
 export function Nav({ standalone = false, currentPage = "home" }: NavProps) {
@@ -101,7 +102,7 @@ export function Nav({ standalone = false, currentPage = "home" }: NavProps) {
             <CoffeeIcon size={16} />
             <span>Buy me a coffee</span>
           </a>
-          <a className="nav__cta" href="/skills">
+          <a className="nav__cta" href="/mcp">
             Get started
             <ArrowUpRight size={14} />
           </a>
@@ -130,7 +131,7 @@ export function Nav({ standalone = false, currentPage = "home" }: NavProps) {
             </a>
           ))}
         </div>
-        <a className="btn btn--ink nav__mobile-cta" href="/skills" onClick={closeMenu}>
+        <a className="btn btn--ink nav__mobile-cta" href="/mcp" onClick={closeMenu}>
           Get started
           <ArrowUpRight size={16} />
         </a>

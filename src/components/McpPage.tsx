@@ -68,6 +68,7 @@ const TOOLS = [
   { name: "palette_skill", copy: "Load the next planned skill in order." },
   { name: "palette_search", copy: "Search the library by meaning, keyword, or category." },
   { name: "palette_browse", copy: "Browse the category and domain tree, then rank skills inside it." },
+  { name: "palette_motion", copy: "Search Motion Kit animation curves, backdrops, and fonts." },
   { name: "palette_rules", copy: "Read the Palette quality charter." },
   { name: "palette_audit", copy: "Verify the run plan and applied skill evidence before delivery." },
 ];
@@ -275,7 +276,7 @@ export function McpPage() {
               <div className="connect-block__head">
                 <span className="connect-kicker">03 / Tools</span>
                 <h2 id="tools-title">What it can call.</h2>
-                <p>Six focused tools, one live catalog.</p>
+                <p>Seven focused tools, one live catalog.</p>
               </div>
               <ul className="connect-tools">
                 {TOOLS.map((tool, index) => (

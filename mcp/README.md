@@ -61,12 +61,30 @@ A `GET` to the server URL returns the live health payload, including the current
 | `palette_skill` | Load the next planned skill in order using the `run_id`. |
 | `palette_search` | Search the full library by keyword or category. |
 | `palette_browse` | Browse the category and domain tree, then rank matching skills inside it. |
+| `palette_motion` | Browse the Motion Kit: 1,092 animation curves, 125 backdrops, and 170 fonts. |
 | `palette_rules` | Read the Palette quality charter and operating protocol. |
 | `palette_audit` | Check a draft, loaded skills, and application notes against the completed run plan. |
 
 Resources: `palette://charter` and `palette://catalog`.
 
 Prompt: `engage_palette`.
+
+## Motion Kit
+
+`palette_motion` exposes the studio data as a read-only creative library:
+
+- `kind: "overview"` — counts across animation families, backdrops, and fonts.
+- `kind: "animations"` — search or filter curves by family and keyword.
+- `kind: "animation"` with `id` — full keyframes and easing for one curve.
+- `kind: "backdrops"` — the 125 procedural backdrop names.
+- `kind: "fonts"` — font family, category, usage note, and license.
+
+The edge function bundles a generated snapshot because Motion Kit data is static. Refresh it after changing `src/motion/` files:
+
+```bash
+cd mcp
+npm run sync:motion
+```
 
 ## Live catalog
 

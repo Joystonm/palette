@@ -1,5 +1,6 @@
 import { ArrowRight, ArrowUpRight } from "./Icons";
 import { Reveal } from "./Reveal";
+import { DotField } from "./DotField";
 
 const WORDS = ["Start creating", "Stop generating", "Taste over volume", "Make it mean something"];
 
@@ -25,6 +26,14 @@ function Marquee({ reverse = false }: { reverse?: boolean }) {
 export function FinalCta() {
   return (
     <section className="section cta" aria-labelledby="cta-title">
+      <div className="cta__trim" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+      <DotField className="cta__field" tone="dark" strength={0.66} cell={12} />
       <div className="cta__orb cta__orb--one" aria-hidden="true" />
       <div className="cta__orb cta__orb--two" aria-hidden="true" />
       <Marquee />
@@ -41,7 +50,7 @@ export function FinalCta() {
             Give your agents the taste, judgment, and skills to make work worth looking at.
           </p>
           <div className="cta__actions">
-            <a className="btn btn--paper btn--large btn--cut" href="/skills">
+            <a className="btn btn--paper btn--large btn--cut" href="/mcp">
               Get started
               <ArrowRight size={16} />
             </a>

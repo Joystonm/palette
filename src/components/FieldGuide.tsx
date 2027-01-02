@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowRight } from "./Icons";
 import { Reveal } from "./Reveal";
+import { HalftoneMark } from "./HalftoneMark";
 
 type PageTone = "ink" | "cream" | "cobalt" | "coral" | "butter" | "sage";
 type GuideArtVariant =
@@ -454,6 +455,7 @@ export function FieldGuide() {
 
   return (
     <section className="section guide" id="field-guide" aria-labelledby="guide-title">
+      <HalftoneMark className="guide__mark" />
       <div className="shell">
         <Reveal className="guide__head">
           <div>

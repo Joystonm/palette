@@ -1,0 +1,1362 @@
+[
+  {
+    "family": "Inter",
+    "slug": "inter",
+    "file": "inter.woff2",
+    "category": "Sans",
+    "usedBy": "UI / SaaS products (Linear, Figma-style dashboards)",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Roboto",
+    "slug": "roboto",
+    "file": "roboto.woff2",
+    "category": "Sans",
+    "usedBy": "Android, Google products",
+    "license": "Apache-2.0"
+  },
+  {
+    "family": "Open Sans",
+    "slug": "open-sans",
+    "file": "open-sans.woff2",
+    "category": "Sans",
+    "usedBy": "Google, wide web use",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Lato",
+    "slug": "lato",
+    "file": "lato.woff2",
+    "category": "Sans",
+    "usedBy": "editorial & product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Montserrat",
+    "slug": "montserrat",
+    "file": "montserrat.woff2",
+    "category": "Sans",
+    "usedBy": "brand & design",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Poppins",
+    "slug": "poppins",
+    "file": "poppins.woff2",
+    "category": "Sans",
+    "usedBy": "startups & product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Raleway",
+    "slug": "raleway",
+    "file": "raleway.woff2",
+    "category": "Sans",
+    "usedBy": "editorial & brand",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Work Sans",
+    "slug": "work-sans",
+    "file": "work-sans.woff2",
+    "category": "Sans",
+    "usedBy": "product & web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "DM Sans",
+    "slug": "dm-sans",
+    "file": "dm-sans.woff2",
+    "category": "Sans",
+    "usedBy": "modern web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Manrope",
+    "slug": "manrope",
+    "file": "manrope.woff2",
+    "category": "Sans",
+    "usedBy": "modern SaaS",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Plus Jakarta Sans",
+    "slug": "plus-jakarta-sans",
+    "file": "plus-jakarta-sans.woff2",
+    "category": "Sans",
+    "usedBy": "product brands",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Space Grotesk",
+    "slug": "space-grotesk",
+    "file": "space-grotesk.woff2",
+    "category": "Sans",
+    "usedBy": "tech & web3",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Sora",
+    "slug": "sora",
+    "file": "sora.woff2",
+    "category": "Sans",
+    "usedBy": "tech & web3",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Outfit",
+    "slug": "outfit",
+    "file": "outfit.woff2",
+    "category": "Sans",
+    "usedBy": "product & UI",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Urbanist",
+    "slug": "urbanist",
+    "file": "urbanist.woff2",
+    "category": "Sans",
+    "usedBy": "design & lifestyle",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Figtree",
+    "slug": "figtree",
+    "file": "figtree.woff2",
+    "category": "Sans",
+    "usedBy": "brand & product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Lexend",
+    "slug": "lexend",
+    "file": "lexend.woff2",
+    "category": "Sans",
+    "usedBy": "accessibility-first",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "IBM Plex Sans",
+    "slug": "ibm-plex-sans",
+    "file": "ibm-plex-sans.woff2",
+    "category": "Sans",
+    "usedBy": "IBM",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Source Sans 3",
+    "slug": "source-sans-3",
+    "file": "source-sans-3.woff2",
+    "category": "Sans",
+    "usedBy": "Adobe open source",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Nunito Sans",
+    "slug": "nunito-sans",
+    "file": "nunito-sans.woff2",
+    "category": "Sans",
+    "usedBy": "friendly product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Bricolage Grotesque",
+    "slug": "bricolage-grotesque",
+    "file": "bricolage-grotesque.woff2",
+    "category": "Display",
+    "usedBy": "editorial / awwwards",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Geist",
+    "slug": "geist",
+    "file": "geist.woff2",
+    "category": "Sans",
+    "usedBy": "Vercel",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Merriweather",
+    "slug": "merriweather",
+    "file": "merriweather.woff2",
+    "category": "Serif",
+    "usedBy": "editorial reading",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Playfair Display",
+    "slug": "playfair-display",
+    "file": "playfair-display.woff2",
+    "category": "Serif",
+    "usedBy": "editorial & luxury",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Libre Baskerville",
+    "slug": "libre-baskerville",
+    "file": "libre-baskerville.woff2",
+    "category": "Serif",
+    "usedBy": "bookish editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "DM Serif Display",
+    "slug": "dm-serif-display",
+    "file": "dm-serif-display.woff2",
+    "category": "Serif",
+    "usedBy": "editorial display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Instrument Serif",
+    "slug": "instrument-serif",
+    "file": "instrument-serif.woff2",
+    "category": "Serif",
+    "usedBy": "editorial display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Fraunces",
+    "slug": "fraunces",
+    "file": "fraunces.woff2",
+    "category": "Serif",
+    "usedBy": "brand editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Newsreader",
+    "slug": "newsreader",
+    "file": "newsreader.woff2",
+    "category": "Serif",
+    "usedBy": "long-form reading",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Lora",
+    "slug": "lora",
+    "file": "lora.woff2",
+    "category": "Serif",
+    "usedBy": "reading & blogs",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Bebas Neue",
+    "slug": "bebas-neue",
+    "file": "bebas-neue.woff2",
+    "category": "Display",
+    "usedBy": "titles, social video",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Oswald",
+    "slug": "oswald",
+    "file": "oswald.woff2",
+    "category": "Display",
+    "usedBy": "condensed headlines",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Anton",
+    "slug": "anton",
+    "file": "anton.woff2",
+    "category": "Display",
+    "usedBy": "poster headlines",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Archivo Black",
+    "slug": "archivo-black",
+    "file": "archivo-black.woff2",
+    "category": "Display",
+    "usedBy": "bold editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "JetBrains Mono",
+    "slug": "jetbrains-mono",
+    "file": "jetbrains-mono.woff2",
+    "category": "Mono",
+    "usedBy": "JetBrains / code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Fira Code",
+    "slug": "fira-code",
+    "file": "fira-code.woff2",
+    "category": "Mono",
+    "usedBy": "Mozilla / code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Source Code Pro",
+    "slug": "source-code-pro",
+    "file": "source-code-pro.woff2",
+    "category": "Mono",
+    "usedBy": "Adobe / code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "IBM Plex Mono",
+    "slug": "ibm-plex-mono",
+    "file": "ibm-plex-mono.woff2",
+    "category": "Mono",
+    "usedBy": "IBM / code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Space Mono",
+    "slug": "space-mono",
+    "file": "space-mono.woff2",
+    "category": "Mono",
+    "usedBy": "Google / display mono",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Caveat",
+    "slug": "caveat",
+    "file": "caveat.woff2",
+    "category": "Handwritten",
+    "usedBy": "notes & annotations",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Pacifico",
+    "slug": "pacifico",
+    "file": "pacifico.woff2",
+    "category": "Handwritten",
+    "usedBy": "casual script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Permanent Marker",
+    "slug": "permanent-marker",
+    "file": "permanent-marker.woff2",
+    "category": "Handwritten",
+    "usedBy": "marker captions",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Nunito",
+    "slug": "nunito",
+    "file": "nunito.woff2",
+    "category": "Sans",
+    "usedBy": "friendly product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Rubik",
+    "slug": "rubik",
+    "file": "rubik.woff2",
+    "category": "Sans",
+    "usedBy": "product & web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Karla",
+    "slug": "karla",
+    "file": "karla.woff2",
+    "category": "Sans",
+    "usedBy": "editorial & web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Barlow",
+    "slug": "barlow",
+    "file": "barlow.woff2",
+    "category": "Sans",
+    "usedBy": "product & UI",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Mulish",
+    "slug": "mulish",
+    "file": "mulish.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Mukta",
+    "slug": "mukta",
+    "file": "mukta.woff2",
+    "category": "Sans",
+    "usedBy": "web & UI",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Hind",
+    "slug": "hind",
+    "file": "hind.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Heebo",
+    "slug": "heebo",
+    "file": "heebo.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Cabin",
+    "slug": "cabin",
+    "file": "cabin.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Quicksand",
+    "slug": "quicksand",
+    "file": "quicksand.woff2",
+    "category": "Sans",
+    "usedBy": "friendly product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Comfortaa",
+    "slug": "comfortaa",
+    "file": "comfortaa.woff2",
+    "category": "Sans",
+    "usedBy": "friendly brand",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Josefin Sans",
+    "slug": "josefin-sans",
+    "file": "josefin-sans.woff2",
+    "category": "Sans",
+    "usedBy": "editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Ubuntu",
+    "slug": "ubuntu",
+    "file": "ubuntu.woff2",
+    "category": "Sans",
+    "usedBy": "Ubuntu / Linux",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Fira Sans",
+    "slug": "fira-sans",
+    "file": "fira-sans.woff2",
+    "category": "Sans",
+    "usedBy": "Mozilla",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "PT Sans",
+    "slug": "pt-sans",
+    "file": "pt-sans.woff2",
+    "category": "Sans",
+    "usedBy": "web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Noto Sans",
+    "slug": "noto-sans",
+    "file": "noto-sans.woff2",
+    "category": "Sans",
+    "usedBy": "Google / multilingual",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Public Sans",
+    "slug": "public-sans",
+    "file": "public-sans.woff2",
+    "category": "Sans",
+    "usedBy": "USWDS / government",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Red Hat Display",
+    "slug": "red-hat-display",
+    "file": "red-hat-display.woff2",
+    "category": "Sans",
+    "usedBy": "Red Hat brand",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Red Hat Text",
+    "slug": "red-hat-text",
+    "file": "red-hat-text.woff2",
+    "category": "Sans",
+    "usedBy": "Red Hat brand",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Albert Sans",
+    "slug": "albert-sans",
+    "file": "albert-sans.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Onest",
+    "slug": "onest",
+    "file": "onest.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Instrument Sans",
+    "slug": "instrument-sans",
+    "file": "instrument-sans.woff2",
+    "category": "Sans",
+    "usedBy": "editorial UI",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Schibsted Grotesk",
+    "slug": "schibsted-grotesk",
+    "file": "schibsted-grotesk.woff2",
+    "category": "Sans",
+    "usedBy": "editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Host Grotesk",
+    "slug": "host-grotesk",
+    "file": "host-grotesk.woff2",
+    "category": "Sans",
+    "usedBy": "web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Anybody",
+    "slug": "anybody",
+    "file": "anybody.woff2",
+    "category": "Display",
+    "usedBy": "expressive display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Familjen Grotesk",
+    "slug": "familjen-grotesk",
+    "file": "familjen-grotesk.woff2",
+    "category": "Sans",
+    "usedBy": "editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Golos Text",
+    "slug": "golos-text",
+    "file": "golos-text.woff2",
+    "category": "Sans",
+    "usedBy": "web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Gabarito",
+    "slug": "gabarito",
+    "file": "gabarito.woff2",
+    "category": "Sans",
+    "usedBy": "friendly display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Kumbh Sans",
+    "slug": "kumbh-sans",
+    "file": "kumbh-sans.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "League Spartan",
+    "slug": "league-spartan",
+    "file": "league-spartan.woff2",
+    "category": "Sans",
+    "usedBy": "bold display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Jost",
+    "slug": "jost",
+    "file": "jost.woff2",
+    "category": "Sans",
+    "usedBy": "geometric",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Tektur",
+    "slug": "tektur",
+    "file": "tektur.woff2",
+    "category": "Sans",
+    "usedBy": "tech display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Chakra Petch",
+    "slug": "chakra-petch",
+    "file": "chakra-petch.woff2",
+    "category": "Sans",
+    "usedBy": "tech display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Exo 2",
+    "slug": "exo-2",
+    "file": "exo-2.woff2",
+    "category": "Sans",
+    "usedBy": "tech",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Oxanium",
+    "slug": "oxanium",
+    "file": "oxanium.woff2",
+    "category": "Sans",
+    "usedBy": "tech display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Rajdhani",
+    "slug": "rajdhani",
+    "file": "rajdhani.woff2",
+    "category": "Sans",
+    "usedBy": "tech",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Titillium Web",
+    "slug": "titillium-web",
+    "file": "titillium-web.woff2",
+    "category": "Sans",
+    "usedBy": "web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Saira",
+    "slug": "saira",
+    "file": "saira.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Barlow Condensed",
+    "slug": "barlow-condensed",
+    "file": "barlow-condensed.woff2",
+    "category": "Display",
+    "usedBy": "condensed",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Archivo",
+    "slug": "archivo",
+    "file": "archivo.woff2",
+    "category": "Sans",
+    "usedBy": "editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Archivo Narrow",
+    "slug": "archivo-narrow",
+    "file": "archivo-narrow.woff2",
+    "category": "Sans",
+    "usedBy": "editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Roboto Condensed",
+    "slug": "roboto-condensed",
+    "file": "roboto-condensed.woff2",
+    "category": "Sans",
+    "usedBy": "Android",
+    "license": "Apache-2.0"
+  },
+  {
+    "family": "Overpass",
+    "slug": "overpass",
+    "file": "overpass.woff2",
+    "category": "Sans",
+    "usedBy": "UI",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Assistant",
+    "slug": "assistant",
+    "file": "assistant.woff2",
+    "category": "Sans",
+    "usedBy": "UI",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Signika Negative",
+    "slug": "signika-negative",
+    "file": "signika-negative.woff2",
+    "category": "Sans",
+    "usedBy": "friendly",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Hanken Grotesk",
+    "slug": "hanken-grotesk",
+    "file": "hanken-grotesk.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Be Vietnam Pro",
+    "slug": "be-vietnam-pro",
+    "file": "be-vietnam-pro.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Epilogue",
+    "slug": "epilogue",
+    "file": "epilogue.woff2",
+    "category": "Sans",
+    "usedBy": "product",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Syne",
+    "slug": "syne",
+    "file": "syne.woff2",
+    "category": "Display",
+    "usedBy": "brand showstopper",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Crimson Pro",
+    "slug": "crimson-pro",
+    "file": "crimson-pro.woff2",
+    "category": "Serif",
+    "usedBy": "bookish reading",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Crimson Text",
+    "slug": "crimson-text",
+    "file": "crimson-text.woff2",
+    "category": "Serif",
+    "usedBy": "bookish reading",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "EB Garamond",
+    "slug": "eb-garamond",
+    "file": "eb-garamond.woff2",
+    "category": "Serif",
+    "usedBy": "classic bookish",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Cormorant Garamond",
+    "slug": "cormorant-garamond",
+    "file": "cormorant-garamond.woff2",
+    "category": "Serif",
+    "usedBy": "elegant editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Cormorant",
+    "slug": "cormorant",
+    "file": "cormorant.woff2",
+    "category": "Serif",
+    "usedBy": "elegant editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Bitter",
+    "slug": "bitter",
+    "file": "bitter.woff2",
+    "category": "Serif",
+    "usedBy": "screen reading",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Noto Serif",
+    "slug": "noto-serif",
+    "file": "noto-serif.woff2",
+    "category": "Serif",
+    "usedBy": "Google multilingual",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Roboto Serif",
+    "slug": "roboto-serif",
+    "file": "roboto-serif.woff2",
+    "category": "Serif",
+    "usedBy": "screen reading",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Source Serif 4",
+    "slug": "source-serif-4",
+    "file": "source-serif-4.woff2",
+    "category": "Serif",
+    "usedBy": "Adobe open source",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Spectral",
+    "slug": "spectral",
+    "file": "spectral.woff2",
+    "category": "Serif",
+    "usedBy": "web reading",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Cardo",
+    "slug": "cardo",
+    "file": "cardo.woff2",
+    "category": "Serif",
+    "usedBy": "classic reading",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Libre Caslon Text",
+    "slug": "libre-caslon-text",
+    "file": "libre-caslon-text.woff2",
+    "category": "Serif",
+    "usedBy": "classic",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Frank Ruhl Libre",
+    "slug": "frank-ruhl-libre",
+    "file": "frank-ruhl-libre.woff2",
+    "category": "Serif",
+    "usedBy": "Hebrew / official",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Zilla Slab",
+    "slug": "zilla-slab",
+    "file": "zilla-slab.woff2",
+    "category": "Serif",
+    "usedBy": "Mozilla",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Arvo",
+    "slug": "arvo",
+    "file": "arvo.woff2",
+    "category": "Serif",
+    "usedBy": "web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Abril Fatface",
+    "slug": "abril-fatface",
+    "file": "abril-fatface.woff2",
+    "category": "Display",
+    "usedBy": "editorial display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Bodoni Moda",
+    "slug": "bodoni-moda",
+    "file": "bodoni-moda.woff2",
+    "category": "Serif",
+    "usedBy": "luxury editorial",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Prata",
+    "slug": "prata",
+    "file": "prata.woff2",
+    "category": "Serif",
+    "usedBy": "luxury",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Italiana",
+    "slug": "italiana",
+    "file": "italiana.woff2",
+    "category": "Display",
+    "usedBy": "luxury display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Cinzel",
+    "slug": "cinzel",
+    "file": "cinzel.woff2",
+    "category": "Display",
+    "usedBy": "cinematic titles",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Marcellus",
+    "slug": "marcellus",
+    "file": "marcellus.woff2",
+    "category": "Serif",
+    "usedBy": "classical",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Baskervville",
+    "slug": "baskervville",
+    "file": "baskervville.woff2",
+    "category": "Serif",
+    "usedBy": "classic bookish",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Young Serif",
+    "slug": "young-serif",
+    "file": "young-serif.woff2",
+    "category": "Serif",
+    "usedBy": "expressive serif",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Yeseva One",
+    "slug": "yeseva-one",
+    "file": "yeseva-one.woff2",
+    "category": "Display",
+    "usedBy": "display serif",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Alfa Slab One",
+    "slug": "alfa-slab-one",
+    "file": "alfa-slab-one.woff2",
+    "category": "Display",
+    "usedBy": "poster headline",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Righteous",
+    "slug": "righteous",
+    "file": "righteous.woff2",
+    "category": "Display",
+    "usedBy": "retro display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Lobster",
+    "slug": "lobster",
+    "file": "lobster.woff2",
+    "category": "Display",
+    "usedBy": "retro script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Bungee",
+    "slug": "bungee",
+    "file": "bungee.woff2",
+    "category": "Display",
+    "usedBy": "bold display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Bangers",
+    "slug": "bangers",
+    "file": "bangers.woff2",
+    "category": "Display",
+    "usedBy": "comic / social",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Chewy",
+    "slug": "chewy",
+    "file": "chewy.woff2",
+    "category": "Display",
+    "usedBy": "friendly",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Fredoka",
+    "slug": "fredoka",
+    "file": "fredoka.woff2",
+    "category": "Display",
+    "usedBy": "friendly rounded",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Teko",
+    "slug": "teko",
+    "file": "teko.woff2",
+    "category": "Display",
+    "usedBy": "condensed",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Fjalla One",
+    "slug": "fjalla-one",
+    "file": "fjalla-one.woff2",
+    "category": "Display",
+    "usedBy": "condensed display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Ruda",
+    "slug": "ruda",
+    "file": "ruda.woff2",
+    "category": "Sans",
+    "usedBy": "web",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Russo One",
+    "slug": "russo-one",
+    "file": "russo-one.woff2",
+    "category": "Display",
+    "usedBy": "tech display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Racing Sans One",
+    "slug": "racing-sans-one",
+    "file": "racing-sans-one.woff2",
+    "category": "Display",
+    "usedBy": "racing",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Sigmar One",
+    "slug": "sigmar-one",
+    "file": "sigmar-one.woff2",
+    "category": "Display",
+    "usedBy": "bold display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Black Ops One",
+    "slug": "black-ops-one",
+    "file": "black-ops-one.woff2",
+    "category": "Display",
+    "usedBy": "military display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Passion One",
+    "slug": "passion-one",
+    "file": "passion-one.woff2",
+    "category": "Display",
+    "usedBy": "bold display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Staatliches",
+    "slug": "staatliches",
+    "file": "staatliches.woff2",
+    "category": "Display",
+    "usedBy": "editorial display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Monoton",
+    "slug": "monoton",
+    "file": "monoton.woff2",
+    "category": "Display",
+    "usedBy": "retro display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Audiowide",
+    "slug": "audiowide",
+    "file": "audiowide.woff2",
+    "category": "Display",
+    "usedBy": "tech display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Orbitron",
+    "slug": "orbitron",
+    "file": "orbitron.woff2",
+    "category": "Display",
+    "usedBy": "sci-fi display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Poiret One",
+    "slug": "poiret-one",
+    "file": "poiret-one.woff2",
+    "category": "Display",
+    "usedBy": "art deco",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Limelight",
+    "slug": "limelight",
+    "file": "limelight.woff2",
+    "category": "Display",
+    "usedBy": "art deco",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Shrikhand",
+    "slug": "shrikhand",
+    "file": "shrikhand.woff2",
+    "category": "Display",
+    "usedBy": "bold display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Kaushan Script",
+    "slug": "kaushan-script",
+    "file": "kaushan-script.woff2",
+    "category": "Handwritten",
+    "usedBy": "brush script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Rubik Mono One",
+    "slug": "rubik-mono-one",
+    "file": "rubik-mono-one.woff2",
+    "category": "Display",
+    "usedBy": "bold display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Dela Gothic One",
+    "slug": "dela-gothic-one",
+    "file": "dela-gothic-one.woff2",
+    "category": "Display",
+    "usedBy": "heavy display",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Roboto Mono",
+    "slug": "roboto-mono",
+    "file": "roboto-mono.woff2",
+    "category": "Mono",
+    "usedBy": "Android / code",
+    "license": "Apache-2.0"
+  },
+  {
+    "family": "Ubuntu Mono",
+    "slug": "ubuntu-mono",
+    "file": "ubuntu-mono.woff2",
+    "category": "Mono",
+    "usedBy": "Ubuntu",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Inconsolata",
+    "slug": "inconsolata",
+    "file": "inconsolata.woff2",
+    "category": "Mono",
+    "usedBy": "code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Anonymous Pro",
+    "slug": "anonymous-pro",
+    "file": "anonymous-pro.woff2",
+    "category": "Mono",
+    "usedBy": "code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Cousine",
+    "slug": "cousine",
+    "file": "cousine.woff2",
+    "category": "Mono",
+    "usedBy": "code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Oxygen Mono",
+    "slug": "oxygen-mono",
+    "file": "oxygen-mono.woff2",
+    "category": "Mono",
+    "usedBy": "code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Red Hat Mono",
+    "slug": "red-hat-mono",
+    "file": "red-hat-mono.woff2",
+    "category": "Mono",
+    "usedBy": "Red Hat",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Martian Mono",
+    "slug": "martian-mono",
+    "file": "martian-mono.woff2",
+    "category": "Mono",
+    "usedBy": "code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Azeret Mono",
+    "slug": "azeret-mono",
+    "file": "azeret-mono.woff2",
+    "category": "Mono",
+    "usedBy": "code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Chivo Mono",
+    "slug": "chivo-mono",
+    "file": "chivo-mono.woff2",
+    "category": "Mono",
+    "usedBy": "code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Geist Mono",
+    "slug": "geist-mono",
+    "file": "geist-mono.woff2",
+    "category": "Mono",
+    "usedBy": "Vercel",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Sometype Mono",
+    "slug": "sometype-mono",
+    "file": "sometype-mono.woff2",
+    "category": "Mono",
+    "usedBy": "code",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Overpass Mono",
+    "slug": "overpass-mono",
+    "file": "overpass-mono.woff2",
+    "category": "Mono",
+    "usedBy": "UI",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Dancing Script",
+    "slug": "dancing-script",
+    "file": "dancing-script.woff2",
+    "category": "Handwritten",
+    "usedBy": "script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Great Vibes",
+    "slug": "great-vibes",
+    "file": "great-vibes.woff2",
+    "category": "Handwritten",
+    "usedBy": "formal script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Satisfy",
+    "slug": "satisfy",
+    "file": "satisfy.woff2",
+    "category": "Handwritten",
+    "usedBy": "script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Shadows Into Light",
+    "slug": "shadows-into-light",
+    "file": "shadows-into-light.woff2",
+    "category": "Handwritten",
+    "usedBy": "handwriting",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Indie Flower",
+    "slug": "indie-flower",
+    "file": "indie-flower.woff2",
+    "category": "Handwritten",
+    "usedBy": "handwriting",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Amatic SC",
+    "slug": "amatic-sc",
+    "file": "amatic-sc.woff2",
+    "category": "Handwritten",
+    "usedBy": "hand lettering",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Kalam",
+    "slug": "kalam",
+    "file": "kalam.woff2",
+    "category": "Handwritten",
+    "usedBy": "handwriting",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Patrick Hand",
+    "slug": "patrick-hand",
+    "file": "patrick-hand.woff2",
+    "category": "Handwritten",
+    "usedBy": "handwriting",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Rock Salt",
+    "slug": "rock-salt",
+    "file": "rock-salt.woff2",
+    "category": "Handwritten",
+    "usedBy": "marker",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Homemade Apple",
+    "slug": "homemade-apple",
+    "file": "homemade-apple.woff2",
+    "category": "Handwritten",
+    "usedBy": "script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Sacramento",
+    "slug": "sacramento",
+    "file": "sacramento.woff2",
+    "category": "Handwritten",
+    "usedBy": "script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Parisienne",
+    "slug": "parisienne",
+    "file": "parisienne.woff2",
+    "category": "Handwritten",
+    "usedBy": "script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Allura",
+    "slug": "allura",
+    "file": "allura.woff2",
+    "category": "Handwritten",
+    "usedBy": "script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Tangerine",
+    "slug": "tangerine",
+    "file": "tangerine.woff2",
+    "category": "Handwritten",
+    "usedBy": "script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Courgette",
+    "slug": "courgette",
+    "file": "courgette.woff2",
+    "category": "Handwritten",
+    "usedBy": "casual script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Cookie",
+    "slug": "cookie",
+    "file": "cookie.woff2",
+    "category": "Handwritten",
+    "usedBy": "script",
+    "license": "OFL-1.1"
+  },
+  {
+    "family": "Gloria Hallelujah",
+    "slug": "gloria-hallelujah",
+    "file": "gloria-hallelujah.woff2",
+    "category": "Handwritten",
+    "usedBy": "handwriting",
+    "license": "OFL-1.1"
+  }
+]

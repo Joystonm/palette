@@ -10,17 +10,22 @@ import { FieldGuide } from "./components/FieldGuide";
 import { RuleBoard } from "./components/RuleBoard";
 import { FinalCta } from "./components/FinalCta";
 import { Footer } from "./components/Footer";
+import { PaletteDeck } from "./components/PaletteDeck";
 import { Cursor } from "./components/Cursor";
 
 const SkillIndex = lazy(() => import("./components/SkillIndex").then((module) => ({ default: module.SkillIndex })));
 const McpPage = lazy(() => import("./components/McpPage").then((module) => ({ default: module.McpPage })));
+const MotionKitPage = lazy(() =>
+  import("./components/MotionKitPage").then((module) => ({ default: module.MotionKitPage })),
+);
 
-type SitePage = "home" | "skills" | "mcp";
+type SitePage = "home" | "skills" | "mcp" | "motion";
 
 const getSitePage = (): SitePage => {
   const pathname = window.location.pathname.replace(/\/+$/, "");
   if (pathname === "/skills") return "skills";
   if (pathname === "/mcp") return "mcp";
+  if (pathname === "/motion-kit" || pathname === "/papergrid") return "motion";
   return "home";
 };
 
@@ -34,7 +39,9 @@ export default function App() {
         ? "The skill index — Palette"
         : page === "mcp"
           ? "Connect your agent — Palette"
-          : "Palette — Agents with taste. Not just output.";
+          : page === "motion"
+            ? "Motion kit — Palette"
+            : "Palette — Agents with taste. Not just output.";
   }, [page]);
 
   useEffect(() => {
@@ -50,7 +57,17 @@ export default function App() {
   }, [standalone]);
 
   return (
-    <div className={`site ${page === "skills" ? "site--skills" : page === "mcp" ? "site--mcp" : ""}`}>
+    <div
+      className={`site ${
+        page === "skills"
+          ? "site--skills"
+          : page === "mcp"
+            ? "site--mcp"
+            : page === "motion"
+              ? "site--motion"
+              : "site--home"
+      }`}
+    >
       <a className="skip-link" href="#main">Skip to content</a>
       <Nav standalone={standalone} currentPage={page} />
       <main id="main">
@@ -62,12 +79,16 @@ export default function App() {
           <Suspense fallback={<div className="index-loading index-loading--page" aria-hidden="true" />}>
             <McpPage />
           </Suspense>
+        ) : page === "motion" ? (
+          <Suspense fallback={<div className="index-loading index-loading--page" aria-hidden="true" />}>
+            <MotionKitPage />
+          </Suspense>
         ) : (
           <>
             <Hero />
             <Ticker />
             <Gallery />
-            <div className="hatch-band" aria-hidden="true" />
+            <PaletteDeck />
             <SkillBridge />
             <AgentSkills />
             <HowItWorks />

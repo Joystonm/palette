@@ -4,7 +4,8 @@ import { Reveal } from "./Reveal";
 
 const exploreLinks = [
   { label: "Skill index", href: "/skills", index: "01" },
-  { label: "MCP", href: "/mcp", index: "02" },
+  { label: "Motion kit", href: "/motion-kit", index: "02" },
+  { label: "MCP", href: "/mcp", index: "03" },
 ];
 
 type FooterProps = {

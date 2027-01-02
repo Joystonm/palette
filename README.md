@@ -140,6 +140,10 @@ npm run build     # typecheck and production build
 npm run preview   # serve the production build
 ```
 
+## Motion kit
+
+The site also hosts the Papergrid Motion Kit at `/motion-kit` — a Palette-native studio for previewing the 1,092 original curves, 125 procedural backgrounds, and 170 free fonts. It uses Palette's page shell, typography, and palette rather than a separate microsite.
+
 ## How a run works
 
 `palette_start` returns a high-confidence plan as a concrete contract:
