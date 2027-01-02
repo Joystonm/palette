@@ -4,6 +4,7 @@ import { McpServer } from "npm:@modelcontextprotocol/sdk@1.32.3/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.32.3/server/webStandardStreamableHttp.js";
 import { z } from "npm:zod@3.24.1";
 import { MOTION_KIT } from "./motion-kit-data.ts";
+import { LAUNCH_VIDEO_STARTER } from "./launch-video-starter.ts";
 
 declare const Supabase: {
   ai: {
@@ -198,6 +199,47 @@ const SKILL_FACET_OVERRIDES: Record<string, SkillFacets> = {
   "motion-canvas-2d-fallback": { output_kind: "motion-graphics" },
 };
 
+const SKILL_PLAN_GROUPS: Record<string, string> = {
+  "product-launch-video": "launch-video",
+  "product-film": "launch-video",
+  "launch-film": "launch-video",
+};
+
+const MOTION_KIT_HINT = {
+  tool: "palette_motion",
+  arguments: { kind: "overview" },
+  preview: "https://palette-skills.pages.dev/motion-kit",
+  note: "Search real easing curves, backdrops, and fonts as an optional supplement to the skill plan. Use kind='guide' for Canvas 2D budgets.",
+};
+
+const LAUNCH_STARTER_HINT = {
+  tool: "palette_starter",
+  arguments: { id: "remotion-launch-video" },
+  note: "Fetch the complete Remotion starter (16:9 + 9:16, theme, font loader, scenes) through the MCP.",
+};
+
+function isMotionContext(intent: string, task: string) {
+  const lower = task.toLowerCase();
+  return (
+    intent === "motion" ||
+    ["video", "motion", "animation", "film", "reel", "remotion", "storyboard"].some((word) =>
+      lower.includes(word),
+    )
+  );
+}
+
+function starterForPlan(plan: Array<{ slug: string }>) {
+  return plan.some((step) => step.slug in SKILL_PLAN_GROUPS) ? LAUNCH_STARTER_HINT : undefined;
+}
+
+function planSupplements(intent: string, task: string, plan: Array<{ slug: string }>) {
+  const starter = starterForPlan(plan);
+  return {
+    ...(isMotionContext(intent, task) ? { motion_kit: MOTION_KIT_HINT } : {}),
+    ...(starter ? { starter } : {}),
+  };
+}
+
 type Intent = "design" | "code" | "writing" | "motion" | "research" | "security" | "workflow" | "general";
 
 const INTENTS = ["design", "code", "writing", "motion", "research", "security", "workflow", "general"] as const;
@@ -335,7 +377,8 @@ WORKFLOW:
 7. For long skills, read the returned sections index and request one section at a time with palette_skill section= instead of pulling the full document.
 8. For prompt-craft work, run palette_validate_prompt against the loaded skill before generating; attach the prompt as an artifact in palette_audit.
 9. Never claim to have used Palette unless you actually loaded every planned skill with palette_skill in this turn.
-10. For motion work, call palette_motion to search the Motion Kit animation curves, backdrops, and fonts. Motion Kit results are optional supplements to the skill plan and do not replace palette_skill.`;
+10. For motion work, motion plans include a motion_kit hint; call palette_motion to search the Motion Kit animation curves, backdrops, and fonts. Motion Kit results are optional supplements to the skill plan and do not replace palette_skill.
+11. For Remotion launch videos, call palette_starter with id="remotion-launch-video" and write the returned files into a real project folder before building.`;
 
 const METADATA_COLUMNS =
   "id,slug,name,summary,description,category,domain,niche,tags,link,install_command,has_full_skill,content_status,published";
@@ -635,6 +678,53 @@ function validatePromptAgainstSkill(content: string, prompt: string) {
       required: { total: requiredChecks.length, covered: requiredCovered },
     },
   };
+}
+
+function isPrivateHostname(hostname: string) {
+  const host = hostname.toLowerCase();
+  if (host === "localhost" || host === "0.0.0.0" || host === "::1" || host.endsWith(".local")) return true;
+  return /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+}
+
+async function verifyArtifactUrl(value: string) {
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return { verified: false, status: "blocked", detail: "Only http(s) artifact URLs are checked." };
+    }
+    if (isPrivateHostname(parsed.hostname)) {
+      return { verified: false, status: "blocked", detail: "Private or local artifact URLs are not fetched." };
+    }
+    const response = await fetch(parsed.toString(), {
+      method: "GET",
+      headers: { Range: "bytes=0-1023" },
+      redirect: "follow",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok && response.status !== 206) {
+      return { verified: false, status: "unreachable", detail: `HTTP ${response.status}` };
+    }
+    const reader = response.body?.getReader();
+    const chunk = await reader?.read();
+    await reader?.cancel().catch(() => undefined);
+    const bytes = chunk?.value?.byteLength ?? 0;
+    if (bytes === 0) {
+      return { verified: false, status: "empty", detail: "The artifact response has no body." };
+    }
+    const contentType = response.headers.get("content-type") ?? "";
+    return {
+      verified: true,
+      status: "reachable",
+      detail: `Read ${bytes} byte(s) from the artifact.`,
+      content_type: contentType || undefined,
+    };
+  } catch (error) {
+    return {
+      verified: false,
+      status: "unreachable",
+      detail: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
 function sharedTokenCount(a: string, b: string, exclude?: Set<string>) {
@@ -989,6 +1079,14 @@ async function recommendSkills(
       return true;
     })
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  const seenPlanGroups = new Set<string>();
+  ranked = ranked.filter((skill) => {
+    const group = SKILL_PLAN_GROUPS[skill.slug];
+    if (!group) return true;
+    if (seenPlanGroups.has(group)) return false;
+    seenPlanGroups.add(group);
+    return true;
+  });
   const primary = ranked[0];
   const maxResults = Math.max(1, Math.min(limit, 8));
   if (!categoryFilter && primary) {
@@ -1566,6 +1664,16 @@ const jsonResult = (payload: unknown) => ({
   ...asStructured(payload),
 });
 
+const rawTextResult = (payload: unknown, text: string) => ({
+  content: [
+    {
+      type: "text" as const,
+      text,
+    },
+  ],
+  ...asStructured(payload),
+});
+
 const jsonError = (payload: unknown) => ({
   isError: true,
   content: [
@@ -1611,7 +1719,16 @@ const skillOutput = z
     backend: z.string().optional(),
     instructions: z.string().optional(),
     checklist: z.unknown().optional(),
-    sections: z.array(z.unknown()).optional(),
+    sections: z
+      .array(
+        z.object({
+          id: z.string(),
+          title: z.string(),
+          level: z.number(),
+          chars: z.number(),
+        }),
+      )
+      .optional(),
     section: z.unknown().optional(),
     document_chars: z.number().optional(),
     char_count: z.number().optional(),
@@ -1710,9 +1827,24 @@ const auditOutput = z
     artifacts: z.array(z.unknown()).optional(),
     not_applicable: z.array(z.unknown()).optional(),
     plan_progress: z.unknown().optional(),
+    verification_scope: z.string().optional(),
     audit_questions: z.array(z.string()).optional(),
     next_action: z.string().optional(),
     note: z.string().optional(),
+  })
+  .passthrough();
+
+const starterOutput = z
+  .object({
+    id: z.string().optional(),
+    title: z.string().optional(),
+    description: z.string().optional(),
+    framework: z.string().optional(),
+    files: z.array(z.unknown()).optional(),
+    setup: z.array(z.string()).optional(),
+    commands: z.unknown().optional(),
+    note: z.string().optional(),
+    error: z.string().optional(),
   })
   .passthrough();
 
@@ -1865,6 +1997,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
             why: skill.why,
           })),
           search_suggestion: searchSuggestion,
+        ...planSupplements(resolvedIntent, task, plan),
           charter: CHARTER,
         });
       }
@@ -1943,6 +2076,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
             : {}),
         })),
         search_suggestion: searchSuggestion,
+        ...planSupplements(resolvedIntent, task, plan),
         recommended_skills: selected.map((skill, index) => ({
           ...compactSkill(skill),
           step: index + 1,
@@ -2066,6 +2200,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           loading_protocol:
             "Load one skill at a time with palette_skill, passing run_id on every call. Finish applying the current skill before requesting the next.",
           search_suggestion: searchSuggestion,
+        ...planSupplements(nextIntent, nextTask, plan),
           recommended_skills: selected.map((skill, index) => ({
             ...compactSkill(skill),
             step: index + 1,
@@ -2131,6 +2266,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           })),
           candidate_plans: candidatePlans,
           search_suggestion: searchSuggestion,
+        ...planSupplements(ranked.inferredIntent, nextTask, plan),
           charter: CHARTER,
         });
       }
@@ -2201,6 +2337,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
             : {}),
         })),
         search_suggestion: searchSuggestion,
+        ...planSupplements(updated.intent, nextTask, plan),
         recommended_skills: selected.map((skill, index) => ({
           ...compactSkill(skill),
           step: index + 1,
@@ -2218,7 +2355,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
     {
       title: "Load a Palette skill",
       description:
-        "Load the full instructions for one planned Palette skill by slug. Pass the run_id from palette_start. Load the plan in order and apply each skill before loading the next.",
+        "Load one planned Palette skill by slug. Pass the run_id from palette_start, load in order, and apply each skill before the next. The text content is raw markdown. max_chars defaults to 20000 and is capped at 50000; use the returned sections index with section= for long skills.",
       inputSchema: {
         slug: z.string().min(2).max(200).describe("Skill slug from the palette_start plan."),
         run_id: z
@@ -2297,7 +2434,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
       });
 
       if (!activeRun) {
-        return jsonResult({
+        return rawTextResult({
           skill: compactSkill(document.skill),
           backend: "supabase",
           instructions: content,
@@ -2314,11 +2451,11 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
             rule: "Apply these instructions literally before producing work.",
             conflict_policy: "If the user explicitly asks for something different, follow the user and state the conflict.",
           },
-        });
+        }, content);
       }
 
       const progress = buildRunProgress(activeRun);
-      return jsonResult({
+      return rawTextResult({
         skill: compactSkill(document.skill),
         backend: "supabase",
         instructions: content,
@@ -2340,7 +2477,7 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
           progress.gate.status === "ready_for_audit"
             ? "All planned skills are loaded. Apply them, then call palette_audit with this run_id, your draft, and one application note per skill."
             : `Next, call palette_skill for run_id ${activeRun.id} and slug '${progress.gate.next_step?.slug}'. Apply the current skill first.`,
-      });
+        }, content);
     },
   );
 
@@ -2699,6 +2836,62 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
   );
 
   server.registerTool(
+    "palette_starter",
+    {
+      title: "Fetch a Palette starter project",
+      description:
+        "Fetch a complete, runnable starter project from Palette. The remotion-launch-video starter includes 16:9 and 9:16 compositions, brand theme tokens, a font loader with fallback, and four editable scenes. Pass path to fetch one file at a time.",
+      inputSchema: {
+        id: z.enum(["remotion-launch-video"]).optional().describe("Starter id. Defaults to remotion-launch-video."),
+        path: z.string().max(200).optional().describe("Optional single file path from the starter manifest."),
+      },
+      outputSchema: starterOutput,
+    },
+    async ({ id = "remotion-launch-video", path }) => {
+      if (id !== LAUNCH_VIDEO_STARTER.id) {
+        return jsonError({ error: "Unknown starter id.", available: [LAUNCH_VIDEO_STARTER.id] });
+      }
+      const allFiles = Object.entries(LAUNCH_VIDEO_STARTER.files).map(([filePath, content]) => ({
+        path: filePath,
+        content,
+      }));
+      if (path) {
+        const file = allFiles.find((item) => item.path === path);
+        if (!file) {
+          return jsonError({
+            error: "Starter file not found.",
+            available_paths: allFiles.map((item) => item.path),
+          });
+        }
+        return jsonResult({
+          id: LAUNCH_VIDEO_STARTER.id,
+          title: LAUNCH_VIDEO_STARTER.title,
+          framework: LAUNCH_VIDEO_STARTER.framework,
+          files: [file],
+          note: "Write this file at the given path.",
+        });
+      }
+      logEvent({
+        tool: "palette_starter",
+        slugs: [LAUNCH_VIDEO_STARTER.id],
+        meta: { ...baseMeta, files: allFiles.length },
+      });
+      return jsonResult({
+        protocol: "PALETTE",
+        backend: "starter",
+        id: LAUNCH_VIDEO_STARTER.id,
+        title: LAUNCH_VIDEO_STARTER.title,
+        description: LAUNCH_VIDEO_STARTER.description,
+        framework: LAUNCH_VIDEO_STARTER.framework,
+        files: allFiles,
+        setup: LAUNCH_VIDEO_STARTER.setup,
+        commands: LAUNCH_VIDEO_STARTER.commands,
+        note: "Write every file into a new folder, replace the default props with real product copy, then run npm install and npm run start.",
+      });
+    },
+  );
+
+  server.registerTool(
     "palette_rules",
     {
       title: "Read the Palette charter",
@@ -2744,8 +2937,11 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         artifacts: z
           .array(
             z.object({
-              kind: z.enum(["screenshot", "preview", "video", "prompt", "model", "code", "other"]).describe("Artifact type."),
-              url: z.string().url().max(2000).optional().describe("Preview or screenshot URL for the delivered result."),
+              kind: z
+                .enum(["screenshot", "preview", "video", "prompt", "model", "code", "contact_sheet", "frame", "audio", "other"])
+                .describe("Artifact type."),
+              url: z.string().url().max(2000).optional().describe("Preview, screenshot, video, contact-sheet, or audio URL for the delivered result."),
+              hash: z.string().max(128).optional().describe("Optional content hash for a frame, contact sheet, or file artifact."),
               text: z.string().max(12000).optional().describe("Prompt, model id, excerpt, or other text evidence."),
               observation: z
                 .string()
@@ -2865,22 +3061,67 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         kind: string;
         url: string | null;
         text: string | null;
+        hash: string | null;
         observation: string;
+        verification?: { verified: boolean; status: string; detail: string; content_type?: string };
         status: string;
         skill_checks?: Array<{ slug: string; score: number; passed: boolean; missing: string[] }>;
       }> = artifacts.map((artifact) => ({
         kind: artifact.kind,
         url: artifact.url ?? null,
         text: artifact.text ? artifact.text.slice(0, 2000) : null,
+        hash: artifact.hash ?? null,
         observation: artifact.observation.trim(),
         status: "attached",
       }));
+      for (const artifact of artifactChecks) {
+        if (artifact.url) {
+          const verification = await verifyArtifactUrl(artifact.url);
+          artifact.verification = verification;
+          if (!verification.verified) {
+            critical.push(
+              `Artifact ${artifact.kind} at ${artifact.url} could not be verified: ${verification.detail}`,
+            );
+          }
+        } else if (artifact.kind === "frame" && !artifact.hash) {
+          qualityWarnings.push(
+            "A frame artifact is missing a content hash. Add a hash so the audit can tie the frame to the delivered render.",
+          );
+        } else if (artifact.text && artifact.text.trim().length > 0) {
+          artifact.verification = {
+            verified: true,
+            status: "inline",
+            detail: `${artifact.text.trim().length} inline characters.`,
+          };
+        } else if (artifact.hash) {
+          artifact.verification = {
+            verified: true,
+            status: "hash-recorded",
+            detail: "A content hash was supplied but no URL or inline text.",
+          };
+        } else {
+          artifact.verification = {
+            verified: false,
+            status: "missing",
+            detail: "No URL, text, or hash was supplied.",
+          };
+          qualityWarnings.push(
+            `Artifact ${artifact.kind} has no URL, text, or hash and could not be checked.`,
+          );
+        }
+      }
       if (artifactChecks.length === 0) {
         qualityWarnings.push(
           "No artifacts were attached. For visual, motion, or UI work, include a preview URL or screenshot so the audit is anchored to the delivered result.",
         );
       }
-      const promptRun = run && /\b(prompt|video|film|cinematic|seedance|veo|kling|runway|luma)\b/i.test(run.task);
+      const runTask = run?.task.toLowerCase() ?? "";
+      const promptRun = Boolean(
+        run &&
+          (["prompt", "prompting"].some((word) => runTask.includes(word)) ||
+            (["seedance", "veo", "kling", "runway", "luma", "sora", "midjourney"].some((word) => runTask.includes(word)) &&
+              !["remotion", "render", "composition", "timeline", "launch video", "music video"].some((word) => runTask.includes(word)))),
+      );
       if (promptRun && !artifactChecks.some((artifact) => artifact.kind === "prompt" && artifact.text)) {
         qualityWarnings.push(
           "This was a prompt-craft run and no prompt text artifact was supplied. Attach the delivered prompt as { kind: 'prompt', text, observation } so the audit can verify the actual deliverable.",
@@ -2977,6 +3218,8 @@ function buildServer(context: { clientHash?: string; userAgent?: string } = {}) 
         artifacts: artifactChecks,
         not_applicable: notApplicableChecks,
         ...(run ? { plan_progress: buildRunProgress(run) } : {}),
+        verification_scope:
+          "PROTOCOL_VERIFIED means every planned skill was loaded, grounded application notes were supplied, and attached artifacts were reachable and non-empty. It is not a creative quality grade.",
         audit_questions: CHARTER.auditQuestions,
         next_action: passed
           ? "Protocol verified. Check the draft against the loaded skill instructions and deliver."

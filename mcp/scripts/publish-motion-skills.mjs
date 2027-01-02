@@ -72,6 +72,13 @@ const skills = [
     tags: ["motion", "graphics", "kinetic-type", "typography", "video", "titles", "canvas-2d"],
   },
   {
+    slug: "motion-audio-beat-lock",
+    name: "Motion Audio Beat Lock",
+    summary: "Lock a video edit to a music bed with a real BPM-to-frame grid, SFX placement, and audio checks.",
+    description: "A practical beat-lock system for video: BPM-to-frame math, cut grammar, music sourcing including model-generative audio, SFX on cuts, loudness targets, and a deliverable beat map.",
+    tags: ["motion", "audio", "beat-lock", "bpm", "sound", "sfx", "music", "video", "gmi-cloud"],
+  },
+  {
     slug: "motion-canvas-2d-fallback",
     name: "Motion Canvas 2D Fallback",
     summary: "Downgrade procedural motion to Canvas 2D with clear performance budgets.",

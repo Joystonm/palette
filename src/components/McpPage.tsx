@@ -71,6 +71,7 @@ const TOOLS = [
   { name: "palette_search", copy: "Search by meaning, keyword, category, or model/output facets." },
   { name: "palette_browse", copy: "Browse the category and domain tree, then rank skills inside it." },
   { name: "palette_motion", copy: "Search Motion Kit animation curves, backdrops, fonts, and guidance." },
+  { name: "palette_starter", copy: "Download the runnable Remotion launch-video starter files." },
   { name: "palette_validate_prompt", copy: "Check a draft prompt against a skill before generation." },
   { name: "palette_rules", copy: "Read the Palette quality charter." },
   { name: "palette_audit", copy: "Verify the run plan, artifacts, and applied skill evidence before delivery." },
@@ -279,7 +280,7 @@ export function McpPage() {
               <div className="connect-block__head">
                 <span className="connect-kicker">03 / Tools</span>
                 <h2 id="tools-title">What it can call.</h2>
-                <p>Nine focused tools, one live catalog.</p>
+                <p>Ten focused tools, one live catalog.</p>
               </div>
               <ul className="connect-tools">
                 {TOOLS.map((tool, index) => (

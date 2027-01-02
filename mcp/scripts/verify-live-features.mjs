@@ -8,6 +8,7 @@ const client = new Client({ name: "palette-live-feature-check", version: "0.1.0"
 await client.connect(transport);
 
 function parse(result) {
+  if (result.structuredContent) return result.structuredContent;
   const text = result.content?.find((item) => item.type === "text")?.text ?? "";
   try {
     return JSON.parse(text);
@@ -27,7 +28,7 @@ async function call(name, args) {
 
 const listed = await client.listTools();
 const toolMap = new Map(listed.tools.map((tool) => [tool.name, tool]));
-for (const name of ["palette_start", "palette_skill", "palette_search", "palette_browse", "palette_motion", "palette_rules", "palette_audit"]) {
+for (const name of ["palette_start", "palette_reroute", "palette_skill", "palette_search", "palette_browse", "palette_motion", "palette_starter", "palette_rules", "palette_audit", "palette_validate_prompt"]) {
   assert.ok(toolMap.has(name), `missing tool ${name}`);
   assert.ok(toolMap.get(name).outputSchema, `missing output schema on ${name}`);
 }

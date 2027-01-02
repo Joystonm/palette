@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2027-01-02T09:10:37.162Z",
+  "generatedAt": "2027-01-02T16:47:37.026Z",
   "attribution": "A curated skill collection for Palette. Each skill remains the work of its creator.",
   "totals": {
-    "all": 4125,
-    "withFullSkill": 4125
+    "all": 4126,
+    "withFullSkill": 4126
   },
   "categories": [
     {
       "id": "all",
       "label": "All skills",
-      "count": 4125
+      "count": 4126
     },
     {
       "id": "design",
@@ -19,7 +19,7 @@
     {
       "id": "video",
       "label": "Motion",
-      "count": 269
+      "count": 270
     },
     {
       "id": "code",
@@ -47615,6 +47615,32 @@
       "bundle": 23
     },
     {
+      "id": "motion-audio-beat-lock",
+      "slug": "motion-audio-beat-lock",
+      "name": "Motion Audio Beat Lock",
+      "summary": "Lock a video edit to a music bed with a real BPM-to-frame grid, SFX placement, and audio checks.",
+      "description": "A practical beat-lock system for video: BPM-to-frame math, cut grammar, music sourcing including model-generative audio, SFX on cuts, loudness targets, and a deliverable beat map.",
+      "category": "video",
+      "domain": "Motion Graphics",
+      "niche": "Motion Graphics",
+      "link": null,
+      "installCommand": null,
+      "tags": [
+        "motion",
+        "audio",
+        "beat-lock",
+        "bpm",
+        "sound",
+        "sfx",
+        "music",
+        "video",
+        "gmi-cloud"
+      ],
+      "hasFullSkill": true,
+      "contentStatus": "downloaded",
+      "bundle": 23
+    },
+    {
       "id": "motion-brief-writer",
       "slug": "motion-brief-writer",
       "name": "motion-brief-writer",
@@ -48506,7 +48532,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 23
+      "bundle": 24
     },
     {
       "id": "mysql-patterns-affaan-m-ecc",
@@ -50511,7 +50537,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 24
+      "bundle": 25
     },
     {
       "id": "offer-comparison-analyzer",
@@ -52521,7 +52547,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 25
+      "bundle": 26
     },
     {
       "id": "passwords",
@@ -54538,7 +54564,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 26
+      "bundle": 27
     },
     {
       "id": "playwright-interactive",
@@ -56569,7 +56595,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 27
+      "bundle": 28
     },
     {
       "id": "premium-frontend-ui",
@@ -58568,7 +58594,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 28
+      "bundle": 29
     },
     {
       "id": "prompt-governance",
@@ -60576,7 +60602,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 29
+      "bundle": 30
     },
     {
       "id": "quarkus-security-affaan-m-ecc-2",
@@ -62598,7 +62624,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 30
+      "bundle": 31
     },
     {
       "id": "refine",
@@ -64597,7 +64623,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 31
+      "bundle": 32
     },
     {
       "id": "review-resume",
@@ -66608,7 +66634,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 32
+      "bundle": 33
     },
     {
       "id": "scientific-pkg-gget-affaan-m-ecc",
@@ -68613,7 +68639,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 33
+      "bundle": 34
     },
     {
       "id": "setup-browser-cookies",
@@ -70604,7 +70630,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 34
+      "bundle": 35
     },
     {
       "id": "slow-zoom",
@@ -72622,7 +72648,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 35
+      "bundle": 36
     },
     {
       "id": "stockbee-setup-fluency-trainer",
@@ -74637,7 +74663,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 36
+      "bundle": 37
     },
     {
       "id": "team-communications",
@@ -76655,7 +76681,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 37
+      "bundle": 38
     },
     {
       "id": "trade-hypothesis-ideator",
@@ -78689,7 +78715,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 38
+      "bundle": 39
     },
     {
       "id": "use-claude-plugin",
@@ -80682,7 +80708,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 39
+      "bundle": 40
     },
     {
       "id": "wcag-audit-patterns",
@@ -82679,7 +82705,7 @@
       ],
       "hasFullSkill": true,
       "contentStatus": "downloaded",
-      "bundle": 40
+      "bundle": 41
     },
     {
       "id": "x-money-guide",

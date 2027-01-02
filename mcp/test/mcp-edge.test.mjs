@@ -7,6 +7,7 @@ const endpoint = process.env.PALETTE_MCP_URL ?? "https://palette-skills.pages.de
 let client;
 
 function parse(result) {
+  if (result.structuredContent) return result.structuredContent;
   const text = result.content?.find((item) => item.type === "text")?.text ?? "";
   try {
     return JSON.parse(text);
@@ -72,6 +73,7 @@ test("tools/list exposes the full Palette tool surface", async () => {
     "palette_search",
     "palette_skill",
     "palette_start",
+    "palette_starter",
     "palette_validate_prompt",
   ]);
   assert.ok(client.getInstructions?.().length > 100);
@@ -433,4 +435,46 @@ test("palette_audit supports not_applicable skills and prompt artifacts", async 
   assert.equal(audit.status, "PROTOCOL_VERIFIED");
   assert.equal(audit.not_applicable.length, 1);
   assert.equal(audit.artifacts[0].kind, "code");
+});
+
+test("palette_starter returns a runnable Remotion launch-video starter", async () => {
+  const starter = parse(await call("palette_starter", { id: "remotion-launch-video" }));
+  assert.equal(starter.id, "remotion-launch-video");
+  assert.ok(starter.files.length >= 8);
+  const paths = starter.files.map((file) => file.path);
+  assert.ok(paths.includes("package.json"));
+  assert.ok(paths.includes("src/LaunchVideo.tsx"));
+  assert.ok(paths.includes("src/Root.tsx"));
+  assert.ok(starter.files.some((file) => file.path === "src/Root.tsx" && file.content.includes("LaunchVideo9x16")));
+  assert.ok(starter.files.some((file) => file.path === "src/LaunchVideo.tsx" && file.content.includes("BeforeAfterScene")));
+
+  const single = parse(await call("palette_starter", { id: "remotion-launch-video", path: "src/theme.ts" }));
+  assert.equal(single.files.length, 1);
+  assert.match(single.files[0].content, /cobalt/);
+});
+
+test("palette_skill returns raw markdown text content with structured fields", async () => {
+  const result = await call("palette_skill", { slug: "01-cinematic", max_chars: 1200 });
+  assert.notEqual(result.content[0].text.trimStart().charAt(0), "{");
+  assert.ok(result.content[0].text.includes(String.fromCharCode(10) + "# "));
+  assert.throws(() => JSON.parse(result.content[0].text));
+  assert.equal(result.structuredContent.skill.slug, "01-cinematic");
+  assert.ok(result.structuredContent.sections.length > 0);
+});
+
+test("motion plans surface palette_motion and launch plans surface the starter", async () => {
+  const start = parse(
+    await call("palette_start", {
+      task: "Create a 30 second product launch video in Remotion",
+      intent: "motion",
+      limit: 3,
+    }),
+  );
+  assert.equal(start.status, "PLAN_READY");
+  assert.equal(start.motion_kit.tool, "palette_motion");
+  assert.equal(start.starter.tool, "palette_starter");
+  const launchSkills = start.sequence.filter((step) =>
+    ["product-launch-video", "product-film", "launch-film"].includes(step.slug),
+  );
+  assert.ok(launchSkills.length <= 1);
 });

@@ -150,6 +150,15 @@ curl -X POST \
 - `palette_validate_prompt` checks a draft prompt against one skill's checklist and expected hook, timing, camera, lighting, and negative-prompt elements. Pass `model` to surface the platform adapter warning.
 - Skill records can carry facets (`model`, `duration_range`, `input_modality`, `output_kind`) in `palette_search` results. Search supports `model`, `output_kind`, `input_modality`, and `duration_range` filters.
 
+## Starter, audio, and evidence
+
+- `palette_starter` returns the complete `remotion-launch-video` scaffold (16:9 + 9:16 compositions, theme tokens, font loader, and four scenes). `palette_start` includes a `starter` hint for launch-video plans.
+- Motion plans include a `motion_kit` hint pointing to `palette_motion`.
+- Added `motion-audio-beat-lock` with BPM-to-frame math, cut grammar, SFX placement, and loudness targets.
+- Launch-video plan groups are deduplicated, so overlapping launch-film skills are not all forced into one run. They remain available as deep-dives through `palette_reroute` or candidate plans.
+- `palette_skill` now returns raw markdown in the text content; structured fields stay in `structuredContent`. `max_chars` defaults to 20,000 and caps at 50,000.
+- `palette_audit` verifies attached artifact URLs (reachable, non-empty), accepts `contact_sheet`, `frame`, `audio`, `prompt`, and `model` artifacts plus `hash`, runs prompt checks, and reports its verification scope.
+
 ## Read-only REST
 
 For one-off discovery without an MCP session:

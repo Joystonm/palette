@@ -7,6 +7,7 @@ const client = new Client({ name: "palette-remote-smoke-test", version: "0.1.0" 
 await client.connect(transport);
 
 function parse(result) {
+  if (result.structuredContent) return result.structuredContent;
   const text = result.content?.find((item) => item.type === "text")?.text ?? "";
   try {
     return JSON.parse(text);
